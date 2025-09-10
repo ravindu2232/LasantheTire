@@ -1,13 +1,16 @@
 import sql from 'mssql';
 
 const config = {
-  server: process.env.DB_SERVER,
-  database: process.env.DB_DATABASE,
+  user:'raviya',
+  password:'123',
+  server:'Ravindu\\SQLEXPRESS',
+  database:'TireStore',
   options: {
-    encrypt: process.env.DB_ENCRYPT === 'true',
-    trustServerCertificate: process.env.DB_TRUST_SERVER_CERTIFICATE === 'true',
-    trustedConnection: process.env.DB_TRUSTED_CONNECTION === 'true',
+    trustServerCertificate: true,
+    trustedConnection: true,
+    enableArithAbort: true,
   },
+  port: 1433,
 };
 
 let poolPromise;
@@ -17,11 +20,11 @@ export const getPool = () => {
     poolPromise = new sql.ConnectionPool(config)
       .connect()
       .then(pool => {
-        console.log('Connected to SQL Server');
+        console.log('✅ Connected to SQL Server');
         return pool;
       })
       .catch(err => {
-        console.error('Database connection failed:', err);
+        console.error('❌ Connection failed:', err);
         throw err;
       });
   }
