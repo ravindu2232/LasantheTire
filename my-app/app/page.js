@@ -7,6 +7,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import ResultsSummary from '@/components/ResultsSummary';
 import NoResults from '@/components/NoResults';
 import TireCard from '@/components/TireCard';
+import TireTableView from '@/components/TireTableView';
 
 export default function Home() {
   const [searchSize, setSearchSize] = useState('');
@@ -14,6 +15,7 @@ export default function Home() {
   const [tires, setTires] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchPerformed, setSearchPerformed] = useState(false);
+  const [viewMode, setViewMode] = useState('table'); // 'table' or 'card'
 
   // Available tire brands for filtering
   const availableBrands = [
@@ -111,13 +113,7 @@ export default function Home() {
         <div className="text-center mb-8">
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
             <div className="flex items-center justify-center mb-4">
-              <div className="bg-blue-600 rounded-full p-3 mr-3">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10" strokeWidth="2"/>
-                  <circle cx="12" cy="12" r="6" strokeWidth="2"/>
-                  <circle cx="12" cy="12" r="2" fill="currentColor"/>
-                </svg>
-              </div>
+              <img src='logo.jpg' alt='Lasanther Tires Logo' className='w-16 h-16 mr-4' />
               <h1 className="text-2xl md:text-4xl font-bold text-slate-800">
                 Lasanther Tire Inventory
               </h1>
@@ -138,6 +134,45 @@ export default function Home() {
           onClearFilters={clearFilters}
         />
 
+        {/* View Mode Toggle */}
+        {!loading && searchPerformed && tires.length > 0 && (
+          <div className="mb-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-800">View Options</h3>
+                <div className="flex bg-slate-100 rounded-lg p-1">
+                  <button
+                    onClick={() => setViewMode('table')}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                      viewMode === 'table' 
+                        ? 'bg-white text-blue-600 shadow-sm' 
+                        : 'text-slate-600 hover:text-slate-800'
+                    }`}
+                  >
+                    <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 6h18m-9 8h9M3 14h9"></path>
+                    </svg>
+                    Table View
+                  </button>
+                  <button
+                    onClick={() => setViewMode('card')}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                      viewMode === 'card' 
+                        ? 'bg-white text-blue-600 shadow-sm' 
+                        : 'text-slate-600 hover:text-slate-800'
+                    }`}
+                  >
+                    <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zm-10 10a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                    </svg>
+                    Card View
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Loading State */}
         {loading && <LoadingSpinner />}
 
@@ -155,12 +190,19 @@ export default function Home() {
                   hasFilters={searchSize || selectedBrands.length > 0}
                 />
 
-                {/* Tires Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-                  {tires.map((tire) => (
-                    <TireCard key={tire.id} tire={tire} />
-                  ))}
-                </div>
+                {/* Conditional Rendering based on view mode */}
+                {viewMode === 'table' ? (
+                  <div className="mt-6">
+                    <TireTableView tires={tires} />
+                  </div>
+                ) : (
+                  /* Card Grid View */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 mt-6">
+                    {tires.map((tire) => (
+                      <TireCard key={tire.id} tire={tire} />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

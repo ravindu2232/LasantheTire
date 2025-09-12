@@ -108,6 +108,40 @@ export const searchTires = async (query) => {
   }
 };
 
+
+// Get tires by id action
+export const getTireById = async (id) => {
+  try {
+    const pool = await getPool();
+    const result = await pool.request()
+      .input('id', id)
+      .query('SELECT * FROM Tires WHERE id = @id');
+
+    if (result.recordset && result.recordset.length > 0) {
+      console.log(`Found tire with ID: ${id}`);
+      return {
+        success: true,
+        message: "Tire fetched successfully!",
+        data: result.recordset[0], // Return single tire object
+      };
+    } else {
+      return {
+        success: false,
+        message: `No tire found with ID: ${id}`,
+        data: null,
+      };
+    }
+  } catch (error) {
+    console.log("Error fetching tire by ID:", error);
+    return {
+      success: false,
+      message: "Error fetching tire",
+      data: null,
+    };
+  }
+};
+
+
 // Get tires by brand action
 export const getTiresByBrand = async (brand) => {
   try {
