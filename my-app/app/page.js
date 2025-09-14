@@ -1,101 +1,79 @@
-'use client';
+"use client";
 
-import { getTires, searchTires } from '@/actions/tires';
-import { useState, useEffect } from 'react';
-import SearchForm from '@/components/SearchForm';
-import LoadingSpinner from '@/components/LoadingSpinner';
-import ResultsSummary from '@/components/ResultsSummary';
-import NoResults from '@/components/NoResults';
-import TireCard from '@/components/TireCard';
-import TireTableView from '@/components/TireTableView';
-import { useRouter } from 'next/navigation';
+import { getTires, searchTires } from "@/actions/tires";
+import { useState, useEffect } from "react";
+import SearchForm from "@/components/SearchForm";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import ResultsSummary from "@/components/ResultsSummary";
+import NoResults from "@/components/NoResults";
+import TireTableView from "@/components/TireTableView";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
   const router = useRouter();
-  const [searchSize, setSearchSize] = useState('');
+  const [searchSize, setSearchSize] = useState("");
   const [selectedBrands, setSelectedBrands] = useState([]);
   const [tires, setTires] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchPerformed, setSearchPerformed] = useState(false);
-  const [viewMode, setViewMode] = useState('table'); // 'table' or 'card'
-  const [includeOutOfStock, setIncludeOutOfStock] = useState(false); // New state for stock filtering
-  const [token, setToken] = useState(null); // Store token in state
+  const [viewMode, setViewMode] = useState("auto"); // 'table' or 'auto'
+  const [includeOutOfStock, setIncludeOutOfStock] = useState(false);
+  const [token, setToken] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (!storedToken) {
-      router.push('/login'); // redirect to login if token not available
-    } else {
-      setToken(storedToken); // Set token in state
-    }
+    const checkIsMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
+
+  const getActualViewMode = () => (viewMode === "auto" ? "table" : viewMode);
+
+  useEffect(() => {
+    const storedToken = localStorage.getItem("token");
+    if (!storedToken) router.push("/login");
+    else setToken(storedToken);
   }, [router]);
 
-  // Logout function
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    router.push('/login');
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    router.push("/login");
   };
 
-  // Available tire brands for filtering
   const availableBrands = [
-    'Michelin', 'Bridgestone', 'Continental', 'Goodyear',
-    'Pirelli', 'Dunlop', 'Yokohama', 'Hankook'
+    "Michelin",
+    "Bridgestone",
+    "Continental",
+    "Goodyear",
+    "Pirelli",
+    "Dunlop",
+    "Yokohama",
+    "Hankook",
   ];
 
-  // Filter tires by stock
-  const filterTiresByStock = (tires) => {
-    if (includeOutOfStock) {
-      return tires; // Show all items
-    }
-    return tires.filter(tire => (tire.stock || 0) >= 1); // Show only items with stock >= 1
-  };
+  const filterTiresByStock = (tires) =>
+    includeOutOfStock ? tires : tires.filter((t) => (t.stock || 0) >= 1);
 
-  // Real search function using server actions
   const searchTiresData = async (size, brands) => {
-    if (!token) {
-      console.error('No token available');
-      return;
-    }
-
+    if (!token) return;
     setLoading(true);
-
     try {
-      let result;
-
-      if (size.trim()) {
-        result = await searchTires(size.trim(), token); // Pass token
-      } else {
-        result = await getTires(token); // Pass token
-      }
-
-      console.log('Search result:', result); // Debug log
-
+      let result = size.trim() ? await searchTires(size.trim(), token) : await getTires(token);
       let filteredTires = result.success ? result.data : [];
-
-      // Filter by brands
-      if (brands.length > 0 && filteredTires.length > 0) {
-        filteredTires = filteredTires.filter(tire =>
-          brands.includes(tire.brand)
-        );
-      }
-
-      // Filter by stock
+      if (brands.length) filteredTires = filteredTires.filter((t) => brands.includes(t.brand));
       filteredTires = filterTiresByStock(filteredTires);
-
       setTires(filteredTires);
       setSearchPerformed(true);
     } catch (error) {
-      console.error('Search error:', error);
-      
-      // If token is invalid, redirect to login
-      if (error.message?.includes('token') || error.message?.includes('unauthorized')) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        router.push('/login');
+      console.error("Search error:", error);
+      if (error.message?.includes("token") || error.message?.includes("unauthorized")) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.push("/login");
         return;
       }
-      
       setTires([]);
       setSearchPerformed(true);
     } finally {
@@ -103,48 +81,32 @@ export default function Home() {
     }
   };
 
-  // Load all tires on initial page load
   useEffect(() => {
-    if (!token) return; // Wait for token to be set
-
+    if (!token) return;
     const loadInitialTires = async () => {
       setLoading(true);
       try {
-        const result = await getTires(token); // Pass token
-        console.log('Initial tires result:', result); // Debug log
-        
-        if (result.success) {
-          const filtered = filterTiresByStock(result.data);
-          setTires(filtered);
-        } else {
-          console.error('Failed to load tires:', result.message);
-          
-          // If authentication failed, redirect to login
-          if (result.message?.includes('token') || result.message?.includes('User not found')) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            router.push('/login');
-            return;
-          }
+        const result = await getTires(token);
+        if (result.success) setTires(filterTiresByStock(result.data));
+        else if (result.message?.includes("token") || result.message?.includes("User not found")) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.push("/login");
         }
       } catch (error) {
-        console.error('Error loading initial tires:', error);
-        
-        // If token is invalid, redirect to login
-        if (error.message?.includes('token') || error.message?.includes('unauthorized')) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          router.push('/login');
-          return;
+        console.error("Error loading initial tires:", error);
+        if (error.message?.includes("token") || error.message?.includes("unauthorized")) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.push("/login");
         }
       } finally {
         setLoading(false);
         setSearchPerformed(true);
       }
     };
-
     loadInitialTires();
-  }, [token, includeOutOfStock, router]); // Re-run when token is set or stock filter changes
+  }, [token, includeOutOfStock, router]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -153,41 +115,29 @@ export default function Home() {
 
   const handleBrandChange = async (brand) => {
     const newSelectedBrands = selectedBrands.includes(brand)
-      ? selectedBrands.filter(b => b !== brand)
+      ? selectedBrands.filter((b) => b !== brand)
       : [...selectedBrands, brand];
-
     setSelectedBrands(newSelectedBrands);
     await searchTiresData(searchSize, newSelectedBrands);
   };
 
-  const handleStockFilterChange = () => {
-    setIncludeOutOfStock(!includeOutOfStock);
-    // The useEffect will handle reloading the data
-  };
+  const handleStockFilterChange = () => setIncludeOutOfStock(!includeOutOfStock);
 
   const clearFilters = async () => {
     if (!token) return;
-
-    setSearchSize('');
+    setSearchSize("");
     setSelectedBrands([]);
-
     setLoading(true);
     try {
-      const result = await getTires(token); // Pass token
-      if (result.success) {
-        const filtered = filterTiresByStock(result.data);
-        setTires(filtered);
-      } else {
-        console.error('Error loading all tires:', result.message);
-      }
+      const result = await getTires(token);
+      if (result.success) setTires(filterTiresByStock(result.data));
     } catch (error) {
-      console.error('Error loading all tires:', error);
+      console.error("Error loading all tires:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // Don't render until we have checked for token
   if (!token) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -196,32 +146,25 @@ export default function Home() {
     );
   }
 
+  const actualViewMode = getActualViewMode();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       <div className="container mx-auto px-4 py-6 max-w-7xl">
         {/* Header with Logout Button */}
         <div className="text-center mb-8">
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 relative">
-            {/* Logout Button */}
             <button
               onClick={handleLogout}
               className="absolute top-4 right-4 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-              </svg>
               Logout
             </button>
-
             <div className="flex items-center justify-center mb-4">
               <img src="/logo.jpg" alt="Lasanther Tires Logo" className="w-16 h-16 mr-4" />
-              <h1 className="text-2xl md:text-4xl font-bold text-slate-800">
-                Lasanther Tire Inventory
-              </h1>
+              <h1 className="text-2xl md:text-4xl font-bold text-slate-800">Lasanther Tire Inventory</h1>
             </div>
-            <p className="text-slate-600 text-sm md:text-lg">
-              Professional tire management system
-            </p>
+            <p className="text-slate-600 text-sm md:text-lg">Professional tire management system</p>
           </div>
         </div>
 
@@ -238,68 +181,39 @@ export default function Home() {
         />
 
         {/* Stock Filter */}
-        <div className="mb-6">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <div className="flex items-center justify-between">
+        <div className="mb-6 px-2">
+          <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <h3 className="text-lg font-semibold text-slate-800">Stock Options</h3>
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeOutOfStock}
-                    onChange={handleStockFilterChange}
-                    className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <span className="text-sm font-medium text-slate-700">
-                    Include out-of-stock items
-                  </span>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      checked={includeOutOfStock}
+                      onChange={handleStockFilterChange}
+                      className="sr-only"
+                    />
+                    <div
+                      className={`w-12 h-6 rounded-full transition-colors duration-300 ${
+                        includeOutOfStock ? "bg-blue-500" : "bg-gray-300"
+                      }`}
+                    ></div>
+                    <div
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300 ${
+                        includeOutOfStock ? "translate-x-6" : "translate-x-0"
+                      }`}
+                    ></div>
+                  </div>
+                  <span className="text-sm font-medium text-slate-700">Include out-of-stock items</span>
                 </label>
-                <div className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                  {includeOutOfStock ? 'Showing all items' : 'Showing items with stock ≥ 1'}
+                <div className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full text-center">
+                  {includeOutOfStock ? "Showing all items" : "Showing items with stock ≥ 1"}
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        {/* View Mode Toggle */}
-        {!loading && searchPerformed && tires.length > 0 && (
-          <div className="mb-6">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-slate-800">View Options</h3>
-                <div className="flex bg-slate-100 rounded-lg p-1">
-                  <button
-                    onClick={() => setViewMode('table')}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                      viewMode === 'table'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-800'
-                    }`}
-                  >
-                    <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 6h18m-9 8h9M3 14h9"></path>
-                    </svg>
-                    Table View
-                  </button>
-                  <button
-                    onClick={() => setViewMode('card')}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                      viewMode === 'card'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-800'
-                    }`}
-                  >
-                    <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zm-10 10a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
-                    </svg>
-                    Card View
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Loading State */}
         {loading && <LoadingSpinner />}
@@ -316,18 +230,10 @@ export default function Home() {
                   hasFilters={searchSize || selectedBrands.length > 0 || !includeOutOfStock}
                 />
 
-                {/* Conditional Rendering based on view mode */}
-                {viewMode === 'table' ? (
-                  <div className="mt-6">
-                    <TireTableView tires={tires} />
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 mt-6">
-                    {tires.map((tire) => (
-                      <TireCard key={tire._id || tire.id} tire={tire} />
-                    ))}
-                  </div>
-                )}
+                {/* Only Table View */}
+                <div className="mt-6">
+                  <TireTableView tires={tires} />
+                </div>
               </div>
             )}
           </div>
