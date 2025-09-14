@@ -1,12 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 
 export default function TireTableView({ tires }) {
   const [selectedTires, setSelectedTires] = useState({});
   const [serviceCharges, setServiceCharges] = useState({});
   const [showDescription, setShowDescription] = useState({});
   const [showPreview, setShowPreview] = useState(false);
+
+  // Helper function to get tire ID (prioritize sql_id over _id)
+  const getTireId = (tire) => {
+    return tire.sql_id || tire._id || tire.id;
+  };
 
   // Handle tire selection
   const handleTireSelect = (tireId) => {
@@ -37,7 +42,7 @@ export default function TireTableView({ tires }) {
     const selectedTireIds = Object.keys(selectedTires).filter(id => selectedTires[id]);
     
     const tireTotal = selectedTireIds.reduce((sum, tireId) => {
-      const tire = tires.find(t => t.id.toString() === tireId);
+      const tire = tires.find(t => getTireId(t).toString() === tireId);
       return sum + (tire ? tire.price : 0);
     }, 0);
 
@@ -74,7 +79,7 @@ export default function TireTableView({ tires }) {
     message += `📝 *SELECTED TIRES:*\n\n`;
     
     selectedTireIds.forEach((tireId, index) => {
-      const tire = tires.find(t => t.id.toString() === tireId);
+      const tire = tires.find(t => getTireId(t).toString() === tireId);
       const hasService = serviceCharges[tireId];
       const subtotal = tire.price + (hasService ? 1500 : 0);
       
@@ -181,7 +186,7 @@ export default function TireTableView({ tires }) {
   const selectAll = () => {
     const allSelected = {};
     tires.forEach(tire => {
-      allSelected[tire.id] = true;
+      allSelected[getTireId(tire)] = true;
     });
     setSelectedTires(allSelected);
   };
@@ -192,7 +197,7 @@ export default function TireTableView({ tires }) {
   };
 
   const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-LK', {
       style: 'currency',
       currency: 'LKR'
     }).format(price);
@@ -334,208 +339,214 @@ export default function TireTableView({ tires }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {tires.map((tire, index) => (
-              <>
-                {/* Main Row */}
-                <tr key={tire.id} className={`hover:bg-slate-50 ${selectedTires[tire.id] ? 'bg-blue-50' : ''}`}>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedTires[tire.id] || false}
-                      onChange={() => handleTireSelect(tire.id)}
-                      className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
-                      disabled={tire.stock === 0}
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900">{tire.brand}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-slate-700">{tire.model}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-mono font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded text-sm">
-                      {tire.size}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(tire.condition)}`}>
-                      {tire.condition}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className={`text-sm font-medium ${
-                      tire.stock === 0 ? 'text-red-600' : 
-                      tire.stock <= 5 ? 'text-amber-600' : 
-                      'text-emerald-600'
-                    }`}>
-                      {tire.stock === 0 ? 'Out of Stock' : 
-                       tire.stock <= 5 ? `Only ${tire.stock} left` : 
-                       `${tire.stock} available`}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-bold text-lg text-slate-900">
-                      {formatPrice(tire.price)}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={serviceCharges[tire.id] || false}
-                      onChange={() => handleServiceChargeSelect(tire.id)}
-                      disabled={!selectedTires[tire.id] || tire.stock === 0}
-                      className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500"
-                    />
-                    <span className="ml-2 text-sm text-slate-600">LKR 1,500</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => toggleDescription(tire.id)}
-                      className="text-blue-600 hover:text-blue-800 text-sm font-medium"
-                    >
-                      {showDescription[tire.id] ? 'Hide' : 'Show'}
-                    </button>
-                  </td>
-                </tr>
-
-                {/* Description Row */}
-                {showDescription[tire.id] && tire.description && (
-                  <tr key={`${tire.id}-desc`} className="bg-slate-25">
-                    <td colSpan="9" className="px-4 py-3">
-                      <div className="bg-slate-50 p-4 rounded-lg">
-                        <h4 className="font-semibold text-slate-800 mb-2">Description:</h4>
-                        <p className="text-slate-700 text-sm leading-relaxed">{tire.description}</p>
+            {tires.map((tire, index) => {
+              const tireId = getTireId(tire);
+              return (
+                <React.Fragment key={tireId}>
+                  {/* Main Row */}
+                  <tr className={`hover:bg-slate-50 ${selectedTires[tireId] ? 'bg-blue-50' : ''}`}>
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedTires[tireId] || false}
+                        onChange={() => handleTireSelect(tireId)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                        disabled={tire.stock === 0}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-slate-900">{tire.brand}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-slate-700">{tire.model}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-mono font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded text-sm">
+                        {tire.size}
                       </div>
                     </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(tire.condition)}`}>
+                        {tire.condition}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className={`text-sm font-medium ${
+                        tire.stock === 0 ? 'text-red-600' : 
+                        tire.stock <= 5 ? 'text-amber-600' : 
+                        'text-emerald-600'
+                      }`}>
+                        {tire.stock === 0 ? 'Out of Stock' : 
+                         tire.stock <= 5 ? `Only ${tire.stock} left` : 
+                         `${tire.stock} available`}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-lg text-slate-900">
+                        {formatPrice(tire.price)}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={serviceCharges[tireId] || false}
+                        onChange={() => handleServiceChargeSelect(tireId)}
+                        disabled={!selectedTires[tireId] || tire.stock === 0}
+                        className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500"
+                      />
+                      <span className="ml-2 text-sm text-slate-600">LKR 1,500</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => toggleDescription(tireId)}
+                        className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                      >
+                        {showDescription[tireId] ? 'Hide' : 'Show'}
+                      </button>
+                    </td>
                   </tr>
-                )}
-              </>
-            ))}
+
+                  {/* Description Row */}
+                  {showDescription[tireId] && tire.description && (
+                    <tr key={`${tireId}-desc`} className="bg-slate-25">
+                      <td colSpan="9" className="px-4 py-3">
+                        <div className="bg-slate-50 p-4 rounded-lg">
+                          <h4 className="font-semibold text-slate-800 mb-2">Description:</h4>
+                          <p className="text-slate-700 text-sm leading-relaxed">{tire.description}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Mobile Card View */}
       <div className="lg:hidden space-y-4 p-4">
-        {tires.map((tire) => (
-          <div
-            key={tire.id}
-            className={`bg-white border-2 rounded-xl shadow-sm transition-all ${
-              selectedTires[tire.id] ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:shadow-md hover:border-slate-300'
-            }`}
-          >
-            {/* Card Header */}
-            <div className="p-4 border-b border-slate-100">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  {/* Selection Checkbox */}
-                  <div className="flex items-center mb-3">
+        {tires.map((tire) => {
+          const tireId = getTireId(tire);
+          return (
+            <div
+              key={tireId}
+              className={`bg-white border-2 rounded-xl shadow-sm transition-all ${
+                selectedTires[tireId] ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:shadow-md hover:border-slate-300'
+              }`}
+            >
+              {/* Card Header */}
+              <div className="p-4 border-b border-slate-100">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    {/* Selection Checkbox */}
+                    <div className="flex items-center mb-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedTires[tireId] || false}
+                        onChange={() => handleTireSelect(tireId)}
+                        className="w-5 h-5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 mr-3 flex-shrink-0"
+                        disabled={tire.stock === 0}
+                      />
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-lg text-slate-900 leading-tight">{tire.brand}</h3>
+                        <p className="text-slate-600 font-medium text-base">{tire.model}</p>
+                      </div>
+                    </div>
+
+                    {/* Key Info Row */}
+                    <div className="flex items-center gap-3 mb-3 flex-wrap">
+                      <div className="font-mono font-bold text-blue-700 bg-blue-100 px-3 py-1.5 rounded-lg text-base">
+                        {tire.size}
+                      </div>
+                      <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold ${getConditionColor(tire.condition)}`}>
+                        {tire.condition}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Price */}
+                  <div className="text-right ml-4">
+                    <div className="text-2xl font-bold text-slate-900">{formatPrice(tire.price)}</div>
+                    <div className="text-sm text-slate-500">per tire</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Body */}
+              <div className="p-4 space-y-4">
+                {/* Stock Status */}
+                <div>
+                  <div className={`inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium ${
+                    tire.stock === 0 ? 'bg-red-100 text-red-800' : 
+                    tire.stock <= 5 ? 'bg-amber-100 text-amber-800' : 
+                    'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    <div className={`w-2 h-2 rounded-full mr-2 ${
+                      tire.stock === 0 ? 'bg-red-500' : 
+                      tire.stock <= 5 ? 'bg-amber-500' : 
+                      'bg-emerald-500'
+                    }`}></div>
+                    {tire.stock === 0 ? 'Out of Stock' : 
+                     tire.stock <= 5 ? `Only ${tire.stock} left` : 
+                     `${tire.stock} available`}
+                  </div>
+                </div>
+
+                {/* Service Charge Option */}
+                <div className="p-3 bg-slate-50 rounded-lg">
+                  <label className="flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={selectedTires[tire.id] || false}
-                      onChange={() => handleTireSelect(tire.id)}
-                      className="w-5 h-5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 mr-3 flex-shrink-0"
-                      disabled={tire.stock === 0}
+                      checked={serviceCharges[tireId] || false}
+                      onChange={() => handleServiceChargeSelect(tireId)}
+                      disabled={!selectedTires[tireId] || tire.stock === 0}
+                      className="w-5 h-5 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 mr-3"
                     />
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-lg text-slate-900 leading-tight">{tire.brand}</h3>
-                      <p className="text-slate-600 font-medium text-base">{tire.model}</p>
-                    </div>
-                  </div>
-
-                  {/* Key Info Row */}
-                  <div className="flex items-center gap-3 mb-3 flex-wrap">
-                    <div className="font-mono font-bold text-blue-700 bg-blue-100 px-3 py-1.5 rounded-lg text-base">
-                      {tire.size}
-                    </div>
-                    <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold ${getConditionColor(tire.condition)}`}>
-                      {tire.condition}
+                    <span className="text-sm font-medium text-slate-700">
+                      Add Service Charge (+LKR 1,500)
                     </span>
-                  </div>
+                  </label>
                 </div>
 
-                {/* Price */}
-                <div className="text-right ml-4">
-                  <div className="text-2xl font-bold text-slate-900">{formatPrice(tire.price)}</div>
-                  <div className="text-sm text-slate-500">per tire</div>
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => toggleDescription(tireId)}
+                    className="flex-1 py-3 px-4 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    {showDescription[tireId] ? 'Hide Details' : 'Show Details'}
+                  </button>
+                  
+                  {/* Subtotal Display */}
+                  {selectedTires[tireId] && (
+                    <div className="flex items-center px-4 py-3 bg-emerald-100 text-emerald-800 rounded-lg">
+                      <span className="text-sm font-semibold">
+                        Total: {formatPrice(tire.price + (serviceCharges[tireId] ? 1500 : 0))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
+
+              {/* Description Section */}
+              {showDescription[tireId] && tire.description && (
+                <div className="border-t border-slate-100 p-4 bg-slate-50">
+                  <h4 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Description:
+                  </h4>
+                  <p className="text-slate-700 text-sm leading-relaxed">{tire.description}</p>
+                </div>
+              )}
             </div>
-
-            {/* Card Body */}
-            <div className="p-4 space-y-4">
-              {/* Stock Status */}
-              <div>
-                <div className={`inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium ${
-                  tire.stock === 0 ? 'bg-red-100 text-red-800' : 
-                  tire.stock <= 5 ? 'bg-amber-100 text-amber-800' : 
-                  'bg-emerald-100 text-emerald-800'
-                }`}>
-                  <div className={`w-2 h-2 rounded-full mr-2 ${
-                    tire.stock === 0 ? 'bg-red-500' : 
-                    tire.stock <= 5 ? 'bg-amber-500' : 
-                    'bg-emerald-500'
-                  }`}></div>
-                  {tire.stock === 0 ? 'Out of Stock' : 
-                   tire.stock <= 5 ? `Only ${tire.stock} left` : 
-                   `${tire.stock} available`}
-                </div>
-              </div>
-
-              {/* Service Charge Option */}
-              <div className="p-3 bg-slate-50 rounded-lg">
-                <label className="flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={serviceCharges[tire.id] || false}
-                    onChange={() => handleServiceChargeSelect(tire.id)}
-                    disabled={!selectedTires[tire.id] || tire.stock === 0}
-                    className="w-5 h-5 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 mr-3"
-                  />
-                  <span className="text-sm font-medium text-slate-700">
-                    Add Service Charge (+LKR 1,500)
-                  </span>
-                </label>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => toggleDescription(tire.id)}
-                  className="flex-1 py-3 px-4 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 text-sm font-medium transition-colors flex items-center justify-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  {showDescription[tire.id] ? 'Hide Details' : 'Show Details'}
-                </button>
-                
-                {/* Subtotal Display */}
-                {selectedTires[tire.id] && (
-                  <div className="flex items-center px-4 py-3 bg-emerald-100 text-emerald-800 rounded-lg">
-                    <span className="text-sm font-semibold">
-                      Total: {formatPrice(tire.price + (serviceCharges[tire.id] ? 1500 : 0))}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Description Section */}
-            {showDescription[tire.id] && tire.description && (
-              <div className="border-t border-slate-100 p-4 bg-slate-50">
-                <h4 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                  </svg>
-                  Description:
-                </h4>
-                <p className="text-slate-700 text-sm leading-relaxed">{tire.description}</p>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Footer Summary */}
