@@ -2,11 +2,77 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Toast Notification Component
+const Toast = ({ message, type, isVisible, onClose }) => {
+  useEffect(() => {
+    if (isVisible) {
+      const timer = setTimeout(() => {
+        onClose();
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isVisible, onClose]);
+
+  if (!isVisible) return null;
+
+  return (
+    <div className={`fixed top-4 right-4 z-50 transform transition-all duration-300 ease-in-out ${
+      isVisible ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
+    }`}>
+      <div className={`flex items-center p-4 rounded-xl shadow-lg backdrop-blur-md border max-w-sm ${
+        type === 'success' 
+          ? 'bg-green-50/90 border-green-200 text-green-800' 
+          : 'bg-red-50/90 border-red-200 text-red-800'
+      }`}>
+        <div className="flex-shrink-0">
+          {type === 'success' ? (
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
+          )}
+        </div>
+        <div className="ml-3 flex-1">
+          <p className="text-sm font-medium">{message}</p>
+        </div>
+        <button
+          onClick={onClose}
+          className="ml-4 flex-shrink-0 rounded-lg p-1.5 hover:bg-white/20 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [notification, setNotification] = useState({
+    message: "",
+    type: "",
+    isVisible: false
+  });
   const router = useRouter();
+
+  const showNotification = (message, type) => {
+    setNotification({
+      message,
+      type,
+      isVisible: true
+    });
+  };
+
+  const hideNotification = () => {
+    setNotification(prev => ({ ...prev, isVisible: false }));
+  };
 
   // Check admin authentication
   useEffect(() => {
@@ -65,7 +131,7 @@ export default function AdminDashboard() {
         }
       } catch (error) {
         console.error('Error loading users:', error);
-        alert("Error loading users");
+        showNotification("Error loading users. Please try again.", "error");
       } finally {
         setLoading(false);
       }
@@ -97,7 +163,10 @@ export default function AdminDashboard() {
       }
       
       const data = await res.json();
-      alert(data.message);
+      
+      // Show success notification
+      const action = blockStatus ? "blocked" : "unblocked";
+      showNotification(`User successfully ${action}!`, "success");
       
       // Update local state
       setUsers(prevUsers => 
@@ -109,18 +178,26 @@ export default function AdminDashboard() {
       );
     } catch (error) {
       console.error('Error updating user:', error);
-      alert("Error updating user status");
+      showNotification("Error updating user status. Please try again.", "error");
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    router.push('/login');
+    showNotification("Logging out...", "success");
+    
+    setTimeout(() => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('role');
+      router.push('/login');
+    }, 1500);
   };
 
   const goToCreateEmployee = () => {
     router.push('/admin/create-employee');
+  };
+
+  const goToSearchItems = () => {
+    router.push('/');
   };
 
   // Show loading or redirect if not authenticated
@@ -139,9 +216,19 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Admin </h1>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
+              <button
+                onClick={goToSearchItems}
+                className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg font-medium text-sm transition duration-200 flex items-center space-x-2"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span className="hidden sm:inline">Search Items</span>
+                <span className="sm:hidden">Search</span>
+              </button>
               <button
                 onClick={goToCreateEmployee}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg font-medium text-sm transition duration-200 flex items-center space-x-2"
@@ -154,12 +241,13 @@ export default function AdminDashboard() {
               </button>
               <button
                 onClick={handleLogout}
-                className="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium"
+                className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg font-medium text-sm transition duration-200 flex items-center space-x-2"
               >
-                <svg className="w-5 h-5 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                 </svg>
                 <span className="hidden sm:inline">Logout</span>
+                <span className="sm:hidden">Exit</span>
               </button>
             </div>
           </div>
@@ -265,11 +353,11 @@ export default function AdminDashboard() {
                 </div>
                 <button
                   onClick={() => toggleBlock(user.email, !user.blocked)}
-                  className={`w-full px-3 py-2 rounded-md text-sm font-medium ${
+                  className={`w-full px-3 py-2 rounded-md text-sm font-medium transition duration-200 ${
                     user.blocked 
                       ? 'bg-green-600 hover:bg-green-700 text-white' 
                       : 'bg-red-600 hover:bg-red-700 text-white'
-                  } transition duration-200`}
+                  }`}
                 >
                   {user.blocked ? 'Unblock User' : 'Block User'}
                 </button>
@@ -333,11 +421,11 @@ export default function AdminDashboard() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <button
                         onClick={() => toggleBlock(user.email, !user.blocked)}
-                        className={`px-3 py-1 rounded-md text-xs font-medium ${
+                        className={`px-3 py-1 rounded-md text-xs font-medium transition duration-200 ${
                           user.blocked 
                             ? 'bg-green-600 hover:bg-green-700 text-white' 
                             : 'bg-red-600 hover:bg-red-700 text-white'
-                        } transition duration-200`}
+                        }`}
                       >
                         {user.blocked ? 'Unblock' : 'Block'}
                       </button>
@@ -355,6 +443,14 @@ export default function AdminDashboard() {
           )}
         </div>
       </div>
+
+      {/* Toast Notification */}
+      <Toast
+        message={notification.message}
+        type={notification.type}
+        isVisible={notification.isVisible}
+        onClose={hideNotification}
+      />
     </div>
   );
 }

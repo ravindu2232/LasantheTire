@@ -1,7 +1,58 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+// Toast Notification Component
+const Toast = ({ message, type, isVisible, onClose }) => {
+  useEffect(() => {
+    if (isVisible) {
+      const timer = setTimeout(() => {
+        onClose();
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isVisible, onClose]);
+
+  if (!isVisible) return null;
+
+  return (
+    <div className={`fixed top-4 right-4 z-50 transform transition-all duration-300 ease-in-out ${
+      isVisible ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
+    }`}>
+      <div className={`flex items-center p-4 rounded-xl shadow-lg backdrop-blur-md border max-w-sm ${
+        type === 'success' 
+          ? 'bg-green-50/90 border-green-200 text-green-800' 
+          : 'bg-red-50/90 border-red-200 text-red-800'
+      }`}>
+        <div className="flex-shrink-0">
+          {type === 'success' ? (
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
+          )}
+        </div>
+        <div className="ml-3 flex-1">
+          <p className="text-sm font-medium">{message}</p>
+        </div>
+        <button
+          onClick={onClose}
+          className="ml-4 flex-shrink-0 rounded-lg p-1.5 hover:bg-white/20 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export default function CreateEmployeePage() {
+  const router = useRouter();
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
   const [phone, setPhone] = useState("");
@@ -10,7 +61,25 @@ export default function CreateEmployeePage() {
   const [dob, setDob] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [notification, setNotification] = useState({
+    message: "",
+    type: "",
+    isVisible: false
+  });
+
+  const showNotification = (message, type) => {
+    setNotification({
+      message,
+      type,
+      isVisible: true
+    });
+  };
+
+  const hideNotification = () => {
+    setNotification(prev => ({ ...prev, isVisible: false }));
+  };
 
   // Check authentication and authorization
   useEffect(() => {
@@ -18,13 +87,83 @@ export default function CreateEmployeePage() {
     const role = localStorage.getItem("role");
     
     if (!token || role !== "admin") {
-      window.location.href = "/login";
+      router.push("/login");
       return;
     }
-  }, []);
+  }, [router]);
+
+  // Form validation
+  const validateForm = () => {
+    if (!firstname.trim()) {
+      showNotification("First name is required", "error");
+      return false;
+    }
+    
+    if (!lastname.trim()) {
+      showNotification("Last name is required", "error");
+      return false;
+    }
+    
+    if (!email.trim()) {
+      showNotification("Email address is required", "error");
+      return false;
+    }
+    
+    if (!email.includes('@')) {
+      showNotification("Please enter a valid email address", "error");
+      return false;
+    }
+    
+    if (!phone.trim()) {
+      showNotification("Phone number is required", "error");
+      return false;
+    }
+    
+    if (!address.trim()) {
+      showNotification("Address is required", "error");
+      return false;
+    }
+    
+    if (!nic.trim()) {
+      showNotification("NIC number is required", "error");
+      return false;
+    }
+    
+    if (!dob) {
+      showNotification("Date of birth is required", "error");
+      return false;
+    }
+    
+    if (!password) {
+      showNotification("Password is required", "error");
+      return false;
+    }
+    
+    if (password.length < 6) {
+      showNotification("Password must be at least 6 characters long", "error");
+      return false;
+    }
+    
+    if (!confirmPassword) {
+      showNotification("Please confirm your password", "error");
+      return false;
+    }
+    
+    if (password !== confirmPassword) {
+      showNotification("Passwords do not match", "error");
+      return false;
+    }
+    
+    return true;
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+    
     setIsLoading(true);
 
     try {
@@ -52,21 +191,23 @@ export default function CreateEmployeePage() {
       const data = await res.json();
       
       if (res.ok) {
-        // Success - redirect to admin dashboard
-        alert("Employee created successfully!");
-        window.location.href = "/admin/dashboard";
+        showNotification("Employee created successfully! Redirecting...", "success");
+        
+        setTimeout(() => {
+          router.push("/admin/dashboard");
+        }, 1500);
       } else {
-        alert(data.message || "Failed to create employee");
+        showNotification(data.message || "Failed to create employee", "error");
       }
     } catch (error) {
-      alert("An error occurred while creating employee");
+      showNotification("Network error. Please check your connection.", "error");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleCancel = () => {
-    window.location.href = "/admin/dashboard";
+    router.push("/admin/dashboard");
   };
 
   return (
@@ -91,7 +232,7 @@ export default function CreateEmployeePage() {
         </div>
 
         {/* Form Container */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 overflow-hidden">
+        <form onSubmit={handleCreate} className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 overflow-hidden">
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6">
             <h2 className="text-xl font-semibold text-white">Employee Information</h2>
           </div>
@@ -100,7 +241,7 @@ export default function CreateEmployeePage() {
             {/* Name Fields */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">First Name</label>
+                <label className="text-sm font-medium text-gray-700">First Name *</label>
                 <input
                   type="text"
                   placeholder="John"
@@ -111,7 +252,7 @@ export default function CreateEmployeePage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Last Name</label>
+                <label className="text-sm font-medium text-gray-700">Last Name *</label>
                 <input
                   type="text"
                   placeholder="Doe"
@@ -125,7 +266,7 @@ export default function CreateEmployeePage() {
 
             {/* Contact Information */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Phone Number</label>
+              <label className="text-sm font-medium text-gray-700">Phone Number *</label>
               <input
                 type="text"
                 placeholder="+94 77 123 4567"
@@ -137,7 +278,7 @@ export default function CreateEmployeePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Email Address</label>
+              <label className="text-sm font-medium text-gray-700">Email Address *</label>
               <input
                 type="email"
                 placeholder="john.doe@company.com"
@@ -149,7 +290,7 @@ export default function CreateEmployeePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Address</label>
+              <label className="text-sm font-medium text-gray-700">Address *</label>
               <textarea
                 placeholder="123 Main Street, Colombo, Sri Lanka"
                 className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 h-20 resize-none"
@@ -162,7 +303,7 @@ export default function CreateEmployeePage() {
             {/* Personal Information */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">NIC Number</label>
+                <label className="text-sm font-medium text-gray-700">NIC Number *</label>
                 <input
                   type="text"
                   placeholder="123456789V"
@@ -173,7 +314,7 @@ export default function CreateEmployeePage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Date of Birth</label>
+                <label className="text-sm font-medium text-gray-700">Date of Birth *</label>
                 <input
                   type="date"
                   className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
@@ -184,9 +325,9 @@ export default function CreateEmployeePage() {
               </div>
             </div>
 
-            {/* Password */}
+            {/* Password Fields */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Password</label>
+              <label className="text-sm font-medium text-gray-700">Password *</label>
               <input
                 type="password"
                 placeholder="••••••••"
@@ -194,7 +335,40 @@ export default function CreateEmployeePage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                minLength="6"
               />
+              <p className="text-xs text-gray-500">Must be at least 6 characters long</p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Confirm Password *</label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 ${
+                  confirmPassword && password !== confirmPassword 
+                    ? 'border-red-300 bg-red-50' 
+                    : confirmPassword && password === confirmPassword 
+                    ? 'border-green-300 bg-green-50' 
+                    : 'border-gray-200'
+                }`}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+              {confirmPassword && password !== confirmPassword && (
+                <p className="text-xs text-red-600">Passwords do not match</p>
+              )}
+              {confirmPassword && password === confirmPassword && (
+                <p className="text-xs text-green-600">Passwords match</p>
+              )}
+            </div>
+
+            {/* Required Fields Note */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <p className="text-xs text-blue-700">
+                <span className="font-medium">*</span> Required fields
+              </p>
             </div>
 
             {/* Buttons */}
@@ -207,8 +381,7 @@ export default function CreateEmployeePage() {
                 Cancel
               </button>
               <button
-                type="button"
-                onClick={handleCreate}
+                type="submit"
                 disabled={isLoading}
                 className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-lg font-medium transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
               >
@@ -231,7 +404,7 @@ export default function CreateEmployeePage() {
               </button>
             </div>
           </div>
-        </div>
+        </form>
 
         {/* Footer */}
         <div className="text-center mt-6">
@@ -240,6 +413,14 @@ export default function CreateEmployeePage() {
           </p>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      <Toast
+        message={notification.message}
+        type={notification.type}
+        isVisible={notification.isVisible}
+        onClose={hideNotification}
+      />
     </div>
   );
 }
