@@ -91,8 +91,8 @@ export default function TireTableView({ tires = [] }) {
       const serviceCharge = (hasService1000 ? 1000 : 0) + (hasService1500 ? 1500 : 0);
       const finalPrice = tire.price + serviceCharge;
 
-      message += `${tire.size}\n`;
-      message += `${tire.brand} ${
+     
+      message += `${
         tire.model
       }- Rs${finalPrice.toLocaleString()}/=\n\n`;
     });
@@ -439,9 +439,7 @@ export default function TireTableView({ tires = [] }) {
                           <span className="text-blue-600">{tire.brand}</span> {tire.model}
                         </h3>
                         <div className="flex items-center justify-between mt-1">
-                          <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">
-                            {tire.size}
-                          </span>
+                          
                           <span className="text-xs text-gray-600 font-medium">
                             Stock: {tire.stock}
                           </span>
@@ -754,9 +752,7 @@ export default function TireTableView({ tires = [] }) {
                     <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Tire Details
                     </th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
-                      Size
-                    </th>
+                   
                     <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Stock
                     </th>
@@ -812,12 +808,7 @@ export default function TireTableView({ tires = [] }) {
                           </div>
                         </td>
 
-                        {/* Size */}
-                        <td className="py-3 px-4">
-                          <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded font-bold text-sm">
-                            {tire.size}
-                          </span>
-                        </td>
+                        
 
                         {/* Stock */}
                         <td className="py-3 px-4">
