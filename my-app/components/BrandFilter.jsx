@@ -2,7 +2,7 @@ export default function BrandFilter({ availableBrands, selectedBrands, onBrandCh
   return (
     <div className="mb-6">
       <label className="block text-sm font-semibold text-slate-700 mb-3">
-        Filter by Brand
+        {/* Filter by Brand */}
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         {availableBrands.map((brand) => {

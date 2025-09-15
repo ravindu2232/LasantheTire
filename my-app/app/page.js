@@ -51,16 +51,17 @@ export default function Home() {
     router.push("/admin/dashboard");
   };
 
-  const availableBrands = [
-    "Michelin",
-    "Bridgestone",
-    "Continental",
-    "Goodyear",
-    "Pirelli",
-    "Dunlop",
-    "Yokohama",
-    "Hankook",
-  ];
+  // HIDDEN: Available brands (keeping for future use)
+  // const availableBrands = [
+  //   "Michelin",
+  //   "Bridgestone",
+  //   "Continental",
+  //   "Goodyear",
+  //   "Pirelli",
+  //   "Dunlop",
+  //   "Yokohama",
+  //   "Hankook",
+  // ];
 
   const filterTiresByStock = (tires) =>
     includeOutOfStock ? tires : tires.filter((t) => (t.stock || 0) >= 1);
@@ -71,7 +72,10 @@ export default function Home() {
     try {
       let result = size.trim() ? await searchTires(size.trim(), token) : await getTires(token);
       let filteredTires = result.success ? result.data : [];
-      if (brands.length) filteredTires = filteredTires.filter((t) => brands.includes(t.brand));
+      
+      // HIDDEN: Brand filtering (keeping for future use)
+      // if (brands.length) filteredTires = filteredTires.filter((t) => brands.includes(t.brand));
+      
       filteredTires = filterTiresByStock(filteredTires);
       setTires(filteredTires);
       setSearchPerformed(true);
@@ -119,23 +123,26 @@ export default function Home() {
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    await searchTiresData(searchSize, selectedBrands);
+    // HIDDEN: Pass empty array instead of selectedBrands
+    await searchTiresData(searchSize, []);
   };
 
-  const handleBrandChange = async (brand) => {
-    const newSelectedBrands = selectedBrands.includes(brand)
-      ? selectedBrands.filter((b) => b !== brand)
-      : [...selectedBrands, brand];
-    setSelectedBrands(newSelectedBrands);
-    await searchTiresData(searchSize, newSelectedBrands);
-  };
+  // HIDDEN: Brand change handler (keeping for future use)
+  // const handleBrandChange = async (brand) => {
+  //   const newSelectedBrands = selectedBrands.includes(brand)
+  //     ? selectedBrands.filter((b) => b !== brand)
+  //     : [...selectedBrands, brand];
+  //   setSelectedBrands(newSelectedBrands);
+  //   await searchTiresData(searchSize, newSelectedBrands);
+  // };
 
   const handleStockFilterChange = () => setIncludeOutOfStock(!includeOutOfStock);
 
   const clearFilters = async () => {
     if (!token) return;
     setSearchSize("");
-    setSelectedBrands([]);
+    // HIDDEN: Clear selected brands (keeping for future use)
+    // setSelectedBrands([]);
     setLoading(true);
     try {
       const result = await getTires(token);
@@ -217,15 +224,16 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Search Form */}
+        {/* Search Form - HIDDEN: Brand filtering disabled with empty arrays */}
         <SearchForm
           searchSize={searchSize}
           setSearchSize={setSearchSize}
-          selectedBrands={selectedBrands}
-          availableBrands={availableBrands}
+          // HIDDEN: Brand filtering disabled (keeping for future use)
+          selectedBrands={[]} // Empty array to prevent errors
+          availableBrands={[]} // Empty array to hide brand options
+          onBrandChange={() => {}} // Empty function to prevent errors
           loading={loading}
           onSearch={handleSearch}
-          onBrandChange={handleBrandChange}
           onClearFilters={clearFilters}
         />
 
@@ -271,12 +279,14 @@ export default function Home() {
         {!loading && searchPerformed && (
           <div>
             {tires.length === 0 ? (
-              <NoResults hasFilters={searchSize || selectedBrands.length > 0 || !includeOutOfStock} />
+              // HIDDEN: Remove selectedBrands.length from hasFilters check
+              <NoResults hasFilters={searchSize || !includeOutOfStock} />
             ) : (
               <div>
                 <ResultsSummary
                   count={tires.length}
-                  hasFilters={searchSize || selectedBrands.length > 0 || !includeOutOfStock}
+                  // HIDDEN: Remove selectedBrands.length from hasFilters check
+                  hasFilters={searchSize || !includeOutOfStock}
                 />
 
                 {/* Only Table View */}
