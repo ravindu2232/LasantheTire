@@ -100,51 +100,6 @@ export default function SearchForm({
           </div>
         )}
       </form>
-
-      {/* Active Filters Display */}
-      {(searchSize || selectedBrands.length > 0) && (
-        <div className="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-200">
-          <p className="text-blue-800 font-semibold mb-3 text-sm">
-            Active Filters:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {searchSize && (
-              <span className="inline-flex items-center bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-medium">
-                <svg
-                  className="w-3 h-3 mr-1"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <circle cx="12" cy="12" r="10" strokeWidth="2" />
-                </svg>
-                Size: {searchSize}
-              </span>
-            )}
-            {selectedBrands.map((brand) => (
-              <span
-                key={brand}
-                className="inline-flex items-center bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium"
-              >
-                <svg
-                  className="w-3 h-3 mr-1"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M9 12l2 2 4-4"
-                  ></path>
-                </svg>
-                {brand}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
