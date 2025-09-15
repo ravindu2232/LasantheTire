@@ -563,8 +563,8 @@ export default function TireTableView({ tires = [] }) {
         )}
       </div>
 
-      {/* Desktop and Mobile Landscape Design - Table Layout */}
-      <div className="hidden lg:block landscape:block portrait:hidden">
+      {/* Desktop Design - Table Layout */}
+      <div className="hidden lg:block">
         {/* Desktop Header */}
         <div className="bg-white border-b border-gray-200 shadow-sm">
           <div className="max-w-7xl mx-auto px-6 py-6">
