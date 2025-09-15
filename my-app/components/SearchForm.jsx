@@ -24,8 +24,11 @@ export default function SearchForm({
               value={searchSize}
               onChange={(e) => setSearchSize(e.target.value)}
               placeholder="e.g., 195#65#15, 205#55#16"
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              className="w-full px-4 py-3 border border-slate-300 rounded-xl text-base 
+             placeholder-black 
+             focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
             />
+
             <button
               type="submit"
               disabled={loading}
@@ -59,7 +62,7 @@ export default function SearchForm({
               )}
             </button>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-black mt-2">
             Enter tire size: Width/Aspect Ratio + Construction + Rim Diameter
           </p>
         </div>
