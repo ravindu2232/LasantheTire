@@ -4,12 +4,11 @@ import React, { useState } from "react";
 
 export default function TireTableView({ tires = [] }) {
   const [selectedTires, setSelectedTires] = useState({});
-  const [serviceCharges, setServiceCharges] = useState({});
-  const [showDescription, setShowDescription] = useState({});
+  const [serviceCharges1000, setServiceCharges1000] = useState({});
+  const [serviceCharges1500, setServiceCharges1500] = useState({});
   const [showPreview, setShowPreview] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedMessage, setEditedMessage] = useState("");
-  const [selectedPlatform, setSelectedPlatform] = useState("whatsapp");
 
   // Helper function to get tire ID (prioritize sql_id over _id)
   const getTireId = (tire) => {
@@ -24,17 +23,17 @@ export default function TireTableView({ tires = [] }) {
     }));
   };
 
-  // Handle service charge selection (1500 option)
-  const handleServiceChargeSelect = (tireId) => {
-    setServiceCharges((prev) => ({
+  // Handle service charge selection (1000 option)
+  const handleServiceCharge1000Select = (tireId) => {
+    setServiceCharges1000((prev) => ({
       ...prev,
       [tireId]: !prev[tireId],
     }));
   };
 
-  // Toggle description visibility
-  const toggleDescription = (tireId) => {
-    setShowDescription((prev) => ({
+  // Handle service charge selection (1500 option)
+  const handleServiceCharge1500Select = (tireId) => {
+    setServiceCharges1500((prev) => ({
       ...prev,
       [tireId]: !prev[tireId],
     }));
@@ -51,16 +50,25 @@ export default function TireTableView({ tires = [] }) {
       return sum + (tire ? tire.price : 0);
     }, 0);
 
-    const serviceTotal = Object.keys(serviceCharges).reduce((sum, tireId) => {
-      return sum + (serviceCharges[tireId] ? 1500 : 0);
+    const service1000Total = Object.keys(serviceCharges1000).reduce((sum, tireId) => {
+      return sum + (serviceCharges1000[tireId] ? 1000 : 0);
     }, 0);
+
+    const service1500Total = Object.keys(serviceCharges1500).reduce((sum, tireId) => {
+      return sum + (serviceCharges1500[tireId] ? 1500 : 0);
+    }, 0);
+
+    const serviceTotal = service1000Total + service1500Total;
 
     return {
       tireTotal,
+      service1000Total,
+      service1500Total,
       serviceTotal,
       grandTotal: tireTotal + serviceTotal,
       selectedCount: selectedTireIds.length,
-      serviceCount: Object.values(serviceCharges).filter(Boolean).length,
+      service1000Count: Object.values(serviceCharges1000).filter(Boolean).length,
+      service1500Count: Object.values(serviceCharges1500).filter(Boolean).length,
     };
   };
 
@@ -78,13 +86,15 @@ export default function TireTableView({ tires = [] }) {
 
     selectedTireIds.forEach((tireId) => {
       const tire = tires.find((t) => getTireId(t).toString() === tireId);
-      const hasService = serviceCharges[tireId];
-      const finalPrice = tire.price + (hasService ? 1500 : 0);
+      const hasService1000 = serviceCharges1000[tireId];
+      const hasService1500 = serviceCharges1500[tireId];
+      const serviceCharge = (hasService1000 ? 1000 : 0) + (hasService1500 ? 1500 : 0);
+      const finalPrice = tire.price + serviceCharge;
 
       message += `${tire.size}\n`;
       message += `${tire.brand} ${
         tire.model
-      }- ${finalPrice.toLocaleString()}/=\n\n`;
+      }- Rs${finalPrice.toLocaleString()}/=\n\n`;
     });
 
     message += `Cash price per Tyre`;
@@ -160,18 +170,6 @@ export default function TireTableView({ tires = [] }) {
         )}&summary=${encodeURIComponent(message.substring(0, 1300))}`,
     },
     {
-      id: "messenger",
-      name: "Messenger",
-      icon: (
-        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 0C5.374 0 0 4.975 0 11.111c0 3.498 1.744 6.614 4.469 8.654V24l4.088-2.242c1.092.301 2.246.464 3.443.464 6.626 0 12-4.974 12-11.111C24 4.975 18.626 0 12 0zm1.191 14.963l-3.055-3.26-5.963 3.26L10.732 8l3.13 3.26L19.764 8l-6.573 6.963z" />
-        </svg>
-      ),
-      color: "bg-blue-500 hover:bg-blue-600",
-      getUrl: (message) =>
-        `fb-messenger://share/?text=${encodeURIComponent(message)}`,
-    },
-    {
       id: "email",
       name: "Email",
       icon: (
@@ -194,27 +192,6 @@ export default function TireTableView({ tires = [] }) {
         `mailto:?subject=Tire Quote - Lasantha Tyre Traders&body=${encodeURIComponent(
           message
         )}`,
-    },
-    {
-      id: "sms",
-      name: "SMS",
-      icon: (
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-          />
-        </svg>
-      ),
-      color: "bg-green-600 hover:bg-green-700",
-      getUrl: (message) => `sms:?body=${encodeURIComponent(message)}`,
     },
   ];
 
@@ -257,7 +234,6 @@ export default function TireTableView({ tires = [] }) {
       await navigator.clipboard.writeText(finalMessage);
       alert("Quote copied to clipboard! You can now paste it anywhere.");
     } catch (err) {
-      // Fallback for browsers that don't support clipboard API
       const textArea = document.createElement("textarea");
       textArea.value = finalMessage;
       document.body.appendChild(textArea);
@@ -316,53 +292,71 @@ export default function TireTableView({ tires = [] }) {
         })
         .catch((error) => {
           console.log("Error sharing:", error);
-          // Fallback to copy to clipboard
           copyToClipboard(message);
         });
     } else {
-      // Fallback to copy to clipboard
       copyToClipboard(message);
     }
   };
 
-  // Select all/none functionality
+  // Select all functionality with service charges
   const selectAll = () => {
     const allSelected = {};
+    const allService1000 = {};
+    const allService1500 = {};
+    
     tires.forEach((tire) => {
-      allSelected[getTireId(tire)] = true;
+      const tireId = getTireId(tire);
+      allSelected[tireId] = true;
+      allService1000[tireId] = true;
+      allService1500[tireId] = true;
     });
+    
     setSelectedTires(allSelected);
+    setServiceCharges1000(allService1000);
+    setServiceCharges1500(allService1500);
+  };
+
+  // Select all tires and only 1000 service charges
+  const selectAll1000Services = () => {
+    const allSelected = {};
+    const allService1000 = {};
+    
+    tires.forEach((tire) => {
+      const tireId = getTireId(tire);
+      allSelected[tireId] = true;
+      allService1000[tireId] = true;
+    });
+    
+    setSelectedTires(allSelected);
+    setServiceCharges1000(allService1000);
+    setServiceCharges1500({});
+  };
+
+  // Select all tires and only 1500 service charges
+  const selectAll1500Services = () => {
+    const allSelected = {};
+    const allService1500 = {};
+    
+    tires.forEach((tire) => {
+      const tireId = getTireId(tire);
+      allSelected[tireId] = true;
+      allService1500[tireId] = true;
+    });
+    
+    setSelectedTires(allSelected);
+    setServiceCharges1500(allService1500);
+    setServiceCharges1000({});
   };
 
   const selectNone = () => {
     setSelectedTires({});
-    setServiceCharges({});
+    setServiceCharges1000({});
+    setServiceCharges1500({});
   };
 
   const formatPrice = (price) => {
-    return new Intl.NumberFormat("en-LK", {
-      style: "currency",
-      currency: "LKR",
-    }).format(price);
-  };
-
-  const getConditionColor = (condition) => {
-    switch (condition?.toLowerCase()) {
-      case "new":
-        return "bg-green-500/10 text-green-700 border-green-200";
-      case "used":
-        return "bg-orange-500/10 text-orange-700 border-orange-200";
-      case "refurbished":
-        return "bg-blue-500/10 text-blue-700 border-blue-200";
-      default:
-        return "bg-gray-500/10 text-gray-700 border-gray-200";
-    }
-  };
-
-  const getStockBadgeColor = (stock) => {
-    if (stock === 0) return "bg-red-100 text-red-800";
-    if (stock <= 5) return "bg-orange-100 text-orange-800";
-    return "bg-green-100 text-green-800";
+    return `Rs ${price.toLocaleString()}`;
   };
 
   const totals = calculateTotal();
@@ -375,22 +369,34 @@ export default function TireTableView({ tires = [] }) {
       <div className="lg:hidden pb-24">
         {/* iOS Style Header */}
         <div className="sticky top-0 z-50 bg-white/95 backdrop-blur-lg border-b border-gray-200">
-          <div className="max-w-md mx-auto px-4 py-4">
-            <h1 className="text-xl font-semibold text-center text-gray-900">
+          <div className="max-w-md mx-auto px-4 py-3">
+            <h1 className="text-lg font-semibold text-center text-gray-900">
               Tire Inventory
             </h1>
 
             {/* Selection Controls */}
-            <div className="flex gap-2 mt-4">
+            <div className="grid grid-cols-2 gap-2 mt-3">
               <button
                 onClick={selectAll}
-                className="flex-1 py-3 bg-blue-500 text-white rounded-xl font-medium text-sm active:scale-95 transition-transform"
+                className="py-2 bg-blue-500 text-white rounded-lg font-medium text-xs active:scale-95 transition-transform"
               >
-                Select All
+                Select All Tires
+              </button>
+              <button
+                onClick={selectAll1000Services}
+                className="py-2 bg-green-600 text-white rounded-lg font-medium text-xs active:scale-95 transition-transform"
+              >
+                Select All 1K
+              </button>
+              <button
+                onClick={selectAll1500Services}
+                className="py-2 bg-orange-600 text-white rounded-lg font-medium text-xs active:scale-95 transition-transform"
+              >
+                Select All 1.5K
               </button>
               <button
                 onClick={selectNone}
-                className="flex-1 py-3 bg-gray-500 text-white rounded-xl font-medium text-sm active:scale-95 transition-transform"
+                className="py-2 bg-gray-500 text-white rounded-lg font-medium text-xs active:scale-95 transition-transform"
               >
                 Clear All
               </button>
@@ -399,192 +405,99 @@ export default function TireTableView({ tires = [] }) {
         </div>
 
         {/* Main Content */}
-        <div className="max-w-md mx-auto px-4 pt-4">
-          {/* Tire List */}
-          <div className="space-y-3">
+        <div className="max-w-md mx-auto px-4 pt-3">
+          {/* Tire List - Compact Professional Cards */}
+          <div className="space-y-2">
             {tires.map((tire) => {
               const tireId = getTireId(tire);
               const isSelected = selectedTires[tireId];
-              const hasService = serviceCharges[tireId];
+              const hasService1000 = serviceCharges1000[tireId];
+              const hasService1500 = serviceCharges1500[tireId];
 
               return (
                 <div key={tireId} className="relative">
-                  {/* Main Tire Card */}
+                  {/* Compact Professional Tire Card */}
                   <div
-                    className={`bg-white rounded-2xl p-4 transition-all ${
+                    className={`bg-white rounded-lg p-3 transition-all ${
                       isSelected
-                        ? "ring-2 ring-blue-500 shadow-lg transform scale-[1.02]"
+                        ? "ring-1 ring-blue-500 shadow-md"
                         : "shadow-sm border border-gray-100"
                     } ${tire.stock === 0 ? "opacity-60" : ""}`}
                   >
-                    {/* Selection Checkbox */}
-                    <div className="flex items-start gap-4 mb-3">
-                      <div className="flex-shrink-0 pt-1">
-                        <div className="relative">
-                          <input
-                            type="checkbox"
-                            checked={isSelected || false}
-                            onChange={() => handleTireSelect(tireId)}
-                            disabled={tire.stock === 0}
-                            className="w-6 h-6 rounded-full border-2 border-gray-300 text-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                          />
-                          {isSelected && (
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                              <svg
-                                className="w-4 h-4 text-white"
-                                fill="currentColor"
-                                viewBox="0 0 20 20"
-                              >
-                                <path
-                                  fillRule="evenodd"
-                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                  clipRule="evenodd"
-                                />
-                              </svg>
-                            </div>
-                          )}
+                    {/* Header Row */}
+                    <div className="flex items-start gap-3 mb-2">
+                      <input
+                        type="checkbox"
+                        checked={isSelected || false}
+                        onChange={() => handleTireSelect(tireId)}
+                        disabled={tire.stock === 0}
+                        className="w-4 h-4 mt-1 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
+                      />
+                      
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-bold text-gray-900 leading-tight">
+                          <span className="text-blue-600">{tire.brand}</span> {tire.model}
+                        </h3>
+                        <div className="flex items-center justify-between mt-1">
+                          <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">
+                            {tire.size}
+                          </span>
+                          <span className="text-xs text-gray-600 font-medium">
+                            Stock: {tire.stock}
+                          </span>
                         </div>
                       </div>
-
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-semibold text-gray-900 leading-tight">
-                          {tire.brand}
-                        </h3>
-                        <p className="text-gray-600 font-medium">
-                          {tire.model}
-                        </p>
-                      </div>
-
+                      
                       <div className="text-right">
-                        <div className="text-xl font-bold text-gray-900">
+                        <div className="text-lg font-bold text-red-600">
                           {formatPrice(tire.price)}
                         </div>
                       </div>
                     </div>
 
-                    {/* Tire Details */}
-                    <div className="space-y-3">
-                      {/* Size & Condition */}
-                      <div className="flex gap-2">
-                        <div className="bg-blue-50 px-3 py-2 rounded-lg">
-                          <span className="text-sm font-mono font-semibold text-blue-700">
-                            {tire.size}
-                          </span>
-                        </div>
-                        <div
-                          className={`px-3 py-2 rounded-lg border ${getConditionColor(
-                            tire.condition
-                          )}`}
-                        >
-                          <span className="text-sm font-semibold">
-                            {tire.condition}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Stock Status */}
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-3 h-3 rounded-full ${
-                            tire.stock === 0
-                              ? "bg-red-500"
-                              : tire.stock <= 5
-                              ? "bg-orange-500"
-                              : "bg-green-500"
-                          }`}
-                        ></div>
-                        <span
-                          className={`text-sm font-medium ${
-                            tire.stock === 0
-                              ? "text-red-600"
-                              : tire.stock <= 5
-                              ? "text-orange-600"
-                              : "text-green-600"
-                          }`}
-                        >
-                          {tire.stock === 0
-                            ? "Out of Stock"
-                            : tire.stock <= 5
-                            ? `Only ${tire.stock} left`
-                            : `${tire.stock} available`}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Service Charge Option */}
+                    {/* Service Charges - Only show when selected */}
                     {isSelected && (
-                      <div className="mt-4 p-3 bg-gray-50 rounded-xl">
-                        <label className="flex items-center gap-3 cursor-pointer">
+                      <div className="mt-3 p-2 bg-gray-50 rounded-lg space-y-2">
+                        <div className="text-xs font-semibold text-gray-700 mb-1">Service Options:</div>
+                        
+                        <label className="flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={hasService || false}
-                            onChange={() => handleServiceChargeSelect(tireId)}
-                            className="w-5 h-5 rounded border-2 border-gray-300 text-green-500 focus:ring-2 focus:ring-green-500/20"
+                            checked={hasService1000 || false}
+                            onChange={() => handleServiceCharge1000Select(tireId)}
+                            className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                           />
-                          <div className="flex-1">
-                            <span className="text-sm font-medium text-gray-700">
-                              Service Charge
-                            </span>
-                            <div className="text-xs text-gray-500">
-                              +LKR 1,500
-                            </div>
-                          </div>
-                          <span className="text-sm font-semibold text-green-600">
-                            {hasService ? "+1,500" : ""}
-                          </span>
+                          <span className="text-xs text-gray-700">Service Charge +Rs 1,000</span>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={hasService1500 || false}
+                            onChange={() => handleServiceCharge1500Select(tireId)}
+                            className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                          />
+                          <span className="text-xs text-gray-700">Service Charge +Rs 1,500</span>
                         </label>
                       </div>
                     )}
 
-                    {/* Subtotal for selected items */}
+                    {/* Subtotal */}
                     {isSelected && (
-                      <div className="mt-4 flex justify-between items-center p-3 bg-blue-50 rounded-xl">
-                        <span className="text-sm font-medium text-blue-700">
+                      <div className="mt-2 flex justify-between items-center p-2 bg-blue-50 rounded-lg">
+                        <span className="text-xs font-medium text-blue-700">
                           Subtotal
                         </span>
-                        <span className="text-lg font-bold text-blue-900">
-                          {formatPrice(tire.price + (hasService ? 1500 : 0))}
+                        <span className="text-sm font-bold text-red-600">
+                          {formatPrice(
+                            tire.price + 
+                            (hasService1000 ? 1000 : 0) + 
+                            (hasService1500 ? 1500 : 0)
+                          )}
                         </span>
                       </div>
                     )}
-
-                    {/* Action Buttons */}
-                    <div className="mt-4 flex gap-2">
-                      <button
-                        onClick={() => toggleDescription(tireId)}
-                        className="flex-1 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium active:scale-95 transition-transform"
-                      >
-                        {showDescription[tireId]
-                          ? "Hide Details"
-                          : "Show Details"}
-                      </button>
-                    </div>
                   </div>
-
-                  {/* Description Panel */}
-                  {showDescription[tireId] && tire.description && (
-                    <div className="mt-2 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-                      <h4 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                        <svg
-                          className="w-4 h-4 text-blue-500"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                          ></path>
-                        </svg>
-                        Description
-                      </h4>
-                      <p className="text-sm text-gray-600 leading-relaxed">
-                        {tire.description}
-                      </p>
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -595,32 +508,36 @@ export default function TireTableView({ tires = [] }) {
         {totals.selectedCount > 0 && (
           <>
             {/* Summary Card */}
-            <div className="fixed bottom-20 left-4 right-4 z-40">
-              <div className="max-w-md mx-auto bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
-                <div className="p-4">
-                  <div className="text-center mb-3">
-                    <div className="text-2xl font-bold text-gray-900">
+            <div className="fixed bottom-16 left-4 right-4 z-40">
+              <div className="max-w-md mx-auto bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
+                <div className="p-3">
+                  <div className="text-center mb-2">
+                    <div className="text-xl font-bold text-red-600">
                       {formatPrice(totals.grandTotal)}
                     </div>
-                    <div className="text-sm text-gray-500">
-                      {totals.selectedCount} tire
-                      {totals.selectedCount !== 1 ? "s" : ""} •
-                      {totals.serviceCount} service
-                      {totals.serviceCount !== 1 ? "s" : ""}
+                    <div className="text-xs text-gray-500">
+                      {totals.selectedCount} tire{totals.selectedCount !== 1 ? "s" : ""} • 
+                      {totals.service1000Count + totals.service1500Count} service{totals.service1000Count + totals.service1500Count !== 1 ? "s" : ""}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50 rounded-xl p-3">
+                  <div className="grid grid-cols-3 gap-2 text-xs bg-gray-50 rounded-lg p-2">
                     <div className="text-center">
                       <div className="text-gray-500">Tires</div>
-                      <div className="font-semibold">
+                      <div className="font-semibold text-xs text-red-600">
                         {formatPrice(totals.tireTotal)}
                       </div>
                     </div>
                     <div className="text-center">
-                      <div className="text-gray-500">Services</div>
-                      <div className="font-semibold">
-                        {formatPrice(totals.serviceTotal)}
+                      <div className="text-gray-500">1K Service</div>
+                      <div className="font-semibold text-xs text-red-600">
+                        {formatPrice(totals.service1000Total)}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-gray-500">1.5K Service</div>
+                      <div className="font-semibold text-xs text-red-600">
+                        {formatPrice(totals.service1500Total)}
                       </div>
                     </div>
                   </div>
@@ -634,10 +551,10 @@ export default function TireTableView({ tires = [] }) {
                 <div className="grid grid-cols-4 gap-2">
                   <button
                     onClick={() => setShowPreview(!showPreview)}
-                    className="bg-orange-500 text-white p-3 rounded-xl active:scale-95 transition-all flex flex-col items-center justify-center"
+                    className="bg-orange-500 text-white p-2.5 rounded-lg active:scale-95 transition-all flex flex-col items-center justify-center"
                   >
                     <svg
-                      className="w-5 h-5 mb-1"
+                      className="w-4 h-4 mb-1"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -660,10 +577,10 @@ export default function TireTableView({ tires = [] }) {
 
                   <button
                     onClick={() => shareToSocialMedia("whatsapp")}
-                    className="bg-green-500 text-white p-3 rounded-xl active:scale-95 transition-all flex flex-col items-center justify-center"
+                    className="bg-green-500 text-white p-2.5 rounded-lg active:scale-95 transition-all flex flex-col items-center justify-center"
                   >
                     <svg
-                      className="w-5 h-5 mb-1"
+                      className="w-4 h-4 mb-1"
                       fill="currentColor"
                       viewBox="0 0 24 24"
                     >
@@ -674,10 +591,10 @@ export default function TireTableView({ tires = [] }) {
 
                   <button
                     onClick={() => copyToClipboard()}
-                    className="bg-blue-500 text-white p-3 rounded-xl active:scale-95 transition-all flex flex-col items-center justify-center"
+                    className="bg-blue-500 text-white p-2.5 rounded-lg active:scale-95 transition-all flex flex-col items-center justify-center"
                   >
                     <svg
-                      className="w-5 h-5 mb-1"
+                      className="w-4 h-4 mb-1"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -694,10 +611,10 @@ export default function TireTableView({ tires = [] }) {
 
                   <button
                     onClick={shareNative}
-                    className="bg-purple-500 text-white p-3 rounded-xl active:scale-95 transition-all flex flex-col items-center justify-center"
+                    className="bg-purple-500 text-white p-2.5 rounded-lg active:scale-95 transition-all flex flex-col items-center justify-center"
                   >
                     <svg
-                      className="w-5 h-5 mb-1"
+                      className="w-4 h-4 mb-1"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -718,32 +635,44 @@ export default function TireTableView({ tires = [] }) {
         )}
       </div>
 
-      {/* Desktop Design - Table Layout */}
+      {/* Desktop Design - Compact Table Layout */}
       <div className="hidden lg:block">
         {/* Desktop Header */}
         <div className="bg-white border-b border-gray-200 shadow-sm">
-          <div className="max-w-7xl mx-auto px-6 py-6">
-            <div className="flex items-center justify-between mb-6">
+          <div className="max-w-7xl mx-auto px-6 py-4">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">
+                <h1 className="text-2xl font-bold text-gray-900">
                   Tire Inventory
                 </h1>
-                <p className="text-gray-600 mt-1">
+                <p className="text-gray-600 text-sm">
                   Select tires and generate quotes
                 </p>
               </div>
 
               {/* Desktop Action Buttons */}
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 <button
                   onClick={selectAll}
-                  className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm"
                 >
-                  Select All
+                  Select All Tires
+                </button>
+                <button
+                  onClick={selectAll1000Services}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors text-sm"
+                >
+                  Select All 1K
+                </button>
+                <button
+                  onClick={selectAll1500Services}
+                  className="px-4 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition-colors text-sm"
+                >
+                  Select All 1.5K
                 </button>
                 <button
                   onClick={selectNone}
-                  className="px-6 py-3 bg-gray-600 text-white rounded-lg font-medium hover:bg-gray-700 transition-colors"
+                  className="px-4 py-2 bg-gray-600 text-white rounded-lg font-medium hover:bg-gray-700 transition-colors text-sm"
                 >
                   Clear All
                 </button>
@@ -751,13 +680,13 @@ export default function TireTableView({ tires = [] }) {
                   <>
                     <button
                       onClick={() => setShowPreview(!showPreview)}
-                      className="px-6 py-3 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition-colors"
+                      className="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm"
                     >
                       Preview & Edit
                     </button>
                     <button
                       onClick={() => shareToSocialMedia("whatsapp")}
-                      className="px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                      className="px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors text-sm"
                     >
                       Share WhatsApp
                     </button>
@@ -768,37 +697,43 @@ export default function TireTableView({ tires = [] }) {
 
             {/* Desktop Summary */}
             {totals.selectedCount > 0 && (
-              <div className="bg-blue-50 rounded-xl p-6 border border-blue-200">
-                <div className="grid grid-cols-5 gap-6">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-900">
+              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <div className="grid grid-cols-6 gap-4 text-center">
+                  <div>
+                    <div className="text-xl font-bold text-blue-900">
                       {totals.selectedCount}
                     </div>
-                    <div className="text-sm text-blue-600">Selected Tires</div>
+                    <div className="text-xs text-blue-600">Selected Tires</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-900">
-                      {totals.serviceCount}
+                  <div>
+                    <div className="text-xl font-bold text-blue-900">
+                      {totals.service1000Count}
                     </div>
-                    <div className="text-sm text-blue-600">Service Charges</div>
+                    <div className="text-xs text-blue-600">1K Services</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-900">
+                  <div>
+                    <div className="text-xl font-bold text-blue-900">
+                      {totals.service1500Count}
+                    </div>
+                    <div className="text-xs text-blue-600">1.5K Services</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-red-600">
                       {formatPrice(totals.tireTotal)}
                     </div>
-                    <div className="text-sm text-blue-600">Tire Total</div>
+                    <div className="text-xs text-blue-600">Tire Total</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-900">
+                  <div>
+                    <div className="text-xl font-bold text-red-600">
                       {formatPrice(totals.serviceTotal)}
                     </div>
-                    <div className="text-sm text-blue-600">Service Total</div>
+                    <div className="text-xs text-blue-600">Service Total</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold text-blue-900">
+                  <div>
+                    <div className="text-2xl font-bold text-red-600">
                       {formatPrice(totals.grandTotal)}
                     </div>
-                    <div className="text-sm text-blue-600">Grand Total</div>
+                    <div className="text-xs text-blue-600">Grand Total</div>
                   </div>
                 </div>
               </div>
@@ -806,202 +741,145 @@ export default function TireTableView({ tires = [] }) {
           </div>
         </div>
 
-        {/* Desktop Table */}
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        {/* Desktop Compact Table */}
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Select
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Tire Details
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Size
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
-                      Condition
-                    </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Stock
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Price
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
-                      Service
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
+                      Services
                     </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                    <th className="text-left py-3 px-4 font-semibold text-gray-900 text-sm">
                       Subtotal
-                    </th>
-                    <th className="text-left py-4 px-6 font-semibold text-gray-900">
-                      Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {tires.map((tire, index) => {
+                  {tires.map((tire) => {
                     const tireId = getTireId(tire);
                     const isSelected = selectedTires[tireId];
-                    const hasService = serviceCharges[tireId];
+                    const hasService1000 = serviceCharges1000[tireId];
+                    const hasService1500 = serviceCharges1500[tireId];
                     const subtotal = isSelected
-                      ? tire.price + (hasService ? 1500 : 0)
+                      ? tire.price + 
+                        (hasService1000 ? 1000 : 0) + 
+                        (hasService1500 ? 1500 : 0)
                       : 0;
 
                     return (
-                      <React.Fragment key={tireId}>
-                        <tr
-                          className={`hover:bg-gray-50 transition-colors ${
-                            isSelected
-                              ? "bg-blue-50 border-l-4 border-l-blue-500"
-                              : ""
-                          } ${tire.stock === 0 ? "opacity-60" : ""}`}
-                        >
-                          {/* Select Checkbox */}
-                          <td className="py-4 px-6">
-                            <input
-                              type="checkbox"
-                              checked={isSelected || false}
-                              onChange={() => handleTireSelect(tireId)}
-                              disabled={tire.stock === 0}
-                              className="w-5 h-5 rounded border-2 border-gray-300 text-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                            />
-                          </td>
+                      <tr
+                        key={tireId}
+                        className={`hover:bg-gray-50 transition-colors ${
+                          isSelected
+                            ? "bg-blue-50 border-l-2 border-l-blue-500"
+                            : ""
+                        } ${tire.stock === 0 ? "opacity-60" : ""}`}
+                      >
+                        {/* Select Checkbox */}
+                        <td className="py-3 px-4">
+                          <input
+                            type="checkbox"
+                            checked={isSelected || false}
+                            onChange={() => handleTireSelect(tireId)}
+                            disabled={tire.stock === 0}
+                            className="w-4 h-4 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
+                          />
+                        </td>
 
-                          {/* Tire Details */}
-                          <td className="py-4 px-6">
-                            <div>
-                              <div className="font-semibold text-gray-900 text-lg">
-                                {tire.brand}
-                              </div>
-                              <div className="text-gray-600 font-medium">
-                                {tire.model}
-                              </div>
-                              {tire.description && (
-                                <div className="text-sm text-gray-500 mt-1 max-w-xs truncate">
-                                  {tire.description}
-                                </div>
-                              )}
+                        {/* Tire Details */}
+                        <td className="py-3 px-4">
+                          <div>
+                            <div className="font-bold text-gray-900 text-sm">
+                              {tire.brand} {tire.model}
                             </div>
-                          </td>
+                          </div>
+                        </td>
 
-                          {/* Size */}
-                          <td className="py-4 px-6">
-                            <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-lg font-mono text-sm font-semibold">
-                              {tire.size}
-                            </span>
-                          </td>
+                        {/* Size */}
+                        <td className="py-3 px-4">
+                          <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded font-bold text-sm">
+                            {tire.size}
+                          </span>
+                        </td>
 
-                          {/* Condition */}
-                          <td className="py-4 px-6">
-                            <span
-                              className={`px-3 py-1 rounded-lg text-sm font-semibold border ${getConditionColor(
-                                tire.condition
-                              )}`}
-                            >
-                              {tire.condition}
-                            </span>
-                          </td>
+                        {/* Stock */}
+                        <td className="py-3 px-4">
+                          <span className="text-sm font-medium text-gray-600">
+                            {tire.stock}
+                          </span>
+                        </td>
 
-                          {/* Stock */}
-                          <td className="py-4 px-6">
-                            <span
-                              className={`px-3 py-1 rounded-lg text-sm font-semibold ${getStockBadgeColor(
-                                tire.stock
-                              )}`}
-                            >
-                              {tire.stock === 0
-                                ? "Out of Stock"
-                                : tire.stock <= 5
-                                ? `${tire.stock} left`
-                                : `${tire.stock} available`}
-                            </span>
-                          </td>
+                        {/* Price */}
+                        <td className="py-3 px-4">
+                          <div className="text-lg font-bold text-red-600">
+                            {formatPrice(tire.price)}
+                          </div>
+                        </td>
 
-                          {/* Price */}
-                          <td className="py-4 px-6">
-                            <div className="text-lg font-bold text-gray-900">
-                              {formatPrice(tire.price)}
-                            </div>
-                          </td>
-
-                          {/* Service Charge */}
-                          <td className="py-4 px-6">
-                            {isSelected ? (
-                              <label className="flex items-center gap-2 cursor-pointer">
+                        {/* Service Charges */}
+                        <td className="py-3 px-4">
+                          {isSelected ? (
+                            <div className="space-y-1">
+                              <label className="flex items-center gap-1 cursor-pointer">
                                 <input
                                   type="checkbox"
-                                  checked={hasService || false}
+                                  checked={hasService1000 || false}
                                   onChange={() =>
-                                    handleServiceChargeSelect(tireId)
+                                    handleServiceCharge1000Select(tireId)
                                   }
-                                  className="w-4 h-4 rounded border-2 border-gray-300 text-green-500 focus:ring-2 focus:ring-green-500/20"
+                                  className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                                 />
-                                <span className="text-sm font-medium text-gray-700">
-                                  +LKR 1,500
+                                <span className="text-xs font-medium text-gray-700">
+                                  +Rs 1K
                                 </span>
                               </label>
-                            ) : (
-                              <span className="text-gray-400 text-sm">-</span>
-                            )}
-                          </td>
+                              <label className="flex items-center gap-1 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={hasService1500 || false}
+                                  onChange={() =>
+                                    handleServiceCharge1500Select(tireId)
+                                  }
+                                  className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                                />
+                                <span className="text-xs font-medium text-gray-700">
+                                  +Rs 1.5K
+                                </span>
+                              </label>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-sm">-</span>
+                          )}
+                        </td>
 
-                          {/* Subtotal */}
-                          <td className="py-4 px-6">
-                            {isSelected ? (
-                              <div className="text-lg font-bold text-green-600">
-                                {formatPrice(subtotal)}
-                              </div>
-                            ) : (
-                              <span className="text-gray-400">-</span>
-                            )}
-                          </td>
-
-                          {/* Actions */}
-                          <td className="py-4 px-6">
-                            <button
-                              onClick={() => toggleDescription(tireId)}
-                              className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
-                            >
-                              {showDescription[tireId]
-                                ? "Hide Details"
-                                : "View Details"}
-                            </button>
-                          </td>
-                        </tr>
-
-                        {/* Expanded Description Row */}
-                        {showDescription[tireId] && tire.description && (
-                          <tr className="bg-gray-50">
-                            <td colSpan="9" className="py-4 px-6">
-                              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                                <h4 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                                  <svg
-                                    className="w-4 h-4 text-blue-500"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth="2"
-                                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                    ></path>
-                                  </svg>
-                                  Detailed Description
-                                </h4>
-                                <p className="text-gray-700 leading-relaxed">
-                                  {tire.description}
-                                </p>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
+                        {/* Subtotal */}
+                        <td className="py-3 px-4">
+                          {isSelected ? (
+                            <div className="text-lg font-bold text-red-600">
+                              {formatPrice(subtotal)}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
+                        </td>
+                      </tr>
                     );
                   })}
                 </tbody>
@@ -1010,37 +888,30 @@ export default function TireTableView({ tires = [] }) {
 
             {/* Desktop Empty State */}
             {tires.length === 0 && (
-              <div className="text-center py-12">
-                <div className="text-gray-500 text-lg">No tires available</div>
+              <div className="text-center py-8">
+                <div className="text-gray-500">No tires available</div>
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Enhanced Preview Modal with Smaller Social Media Buttons */}
+      {/* Preview Modal */}
       {showPreview && totals.selectedCount > 0 && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full h-full lg:max-w-4xl lg:max-h-[90vh] lg:h-auto overflow-hidden shadow-2xl flex flex-col">
+          <div className="bg-white rounded-xl w-full h-full lg:max-w-3xl lg:max-h-[80vh] lg:h-auto overflow-hidden shadow-2xl flex flex-col">
             {/* Modal Header */}
-            <div className="p-4 lg:p-6 border-b border-gray-200 bg-white flex-shrink-0">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2 lg:gap-4">
-                  <h3 className="text-lg lg:text-xl font-bold text-gray-800">
-                    Quote Preview
-                  </h3>
-                  {isEditing && (
-                    <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs lg:text-sm font-medium">
-                      Editing
-                    </span>
-                  )}
-                </div>
+            <div className="p-4 border-b border-gray-200 bg-white flex-shrink-0">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-bold text-gray-800">
+                  Quote Preview
+                </h3>
                 <button
                   onClick={() => setShowPreview(false)}
-                  className="w-8 h-8 lg:w-10 lg:h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition-colors"
+                  className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition-colors"
                 >
                   <svg
-                    className="w-4 h-4 lg:w-5 lg:h-5 text-gray-600"
+                    className="w-4 h-4 text-gray-600"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -1060,55 +931,27 @@ export default function TireTableView({ tires = [] }) {
                 {!isEditing ? (
                   <button
                     onClick={startEditing}
-                    className="flex-1 lg:flex-none px-3 lg:px-4 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition-colors flex items-center justify-center gap-2 text-sm"
+                    className="px-3 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition-colors text-sm"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      ></path>
-                    </svg>
-                    <span className="hidden sm:inline">Edit Message</span>
-                    <span className="sm:hidden">Edit</span>
+                    Edit Message
                   </button>
                 ) : (
                   <>
                     <button
                       onClick={saveEditing}
-                      className="flex-1 lg:flex-none px-3 lg:px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2 text-sm"
+                      className="px-3 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors text-sm"
                     >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M5 13l4 4L19 7"
-                        ></path>
-                      </svg>
-                      <span className="hidden sm:inline">Save</span>
+                      Save
                     </button>
                     <button
                       onClick={resetMessage}
-                      className="flex-1 lg:flex-none px-3 lg:px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm"
+                      className="px-3 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm"
                     >
-                      <span className="hidden sm:inline">Reset</span>
-                      <span className="sm:hidden">↻</span>
+                      Reset
                     </button>
                     <button
                       onClick={cancelEditing}
-                      className="flex-1 lg:flex-none px-3 lg:px-4 py-2 bg-gray-600 text-white rounded-lg font-medium hover:bg-gray-700 transition-colors text-sm"
+                      className="px-3 py-2 bg-gray-600 text-white rounded-lg font-medium hover:bg-gray-700 transition-colors text-sm"
                     >
                       Cancel
                     </button>
@@ -1120,118 +963,58 @@ export default function TireTableView({ tires = [] }) {
             {/* Modal Content */}
             <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
               {/* Message Preview/Editor */}
-              <div className="flex-1 p-4 lg:p-6 overflow-auto">
-                <h4 className="font-semibold text-gray-800 mb-3 lg:mb-4 text-sm lg:text-base">
+              <div className="flex-1 p-4 overflow-auto">
+                <h4 className="font-semibold text-gray-800 mb-3 text-sm">
                   Message Content
                 </h4>
                 {isEditing ? (
                   <textarea
                     value={editedMessage}
                     onChange={(e) => setEditedMessage(e.target.value)}
-                    className="w-full h-64 lg:h-96 p-3 lg:p-4 border border-gray-300 rounded-lg font-mono text-xs lg:text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full h-64 lg:h-80 p-3 border border-gray-300 rounded-lg font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Edit your message here..."
-                    autoFocus
                   />
                 ) : (
-                  <div className="bg-gray-50 rounded-xl p-4 lg:p-6 border-l-4 border-green-500">
-                    <pre className="text-xs lg:text-sm text-gray-700 whitespace-pre-wrap font-mono leading-relaxed">
+                  <div className="bg-gray-50 rounded-lg p-4 border-l-4 border-green-500">
+                    <pre className="text-sm text-gray-700 whitespace-pre-wrap font-mono leading-relaxed">
                       {editedMessage || generateTextMessage()}
                     </pre>
                   </div>
                 )}
-
-                {/* Mobile Message Stats */}
-                <div className="lg:hidden mt-4 p-3 bg-gray-100 rounded-lg">
-                  <h6 className="font-semibold text-gray-700 mb-2 text-sm">
-                    Message Stats
-                  </h6>
-                  <div className="text-xs text-gray-600 grid grid-cols-3 gap-4">
-                    <div>
-                      Chars:{" "}
-                      {
-                        (isEditing ? editedMessage : generateTextMessage())
-                          .length
-                      }
-                    </div>
-                    <div>
-                      Words:{" "}
-                      {
-                        (isEditing ? editedMessage : generateTextMessage())
-                          .split(/\s+/)
-                          .filter((word) => word.length > 0).length
-                      }
-                    </div>
-                    <div>
-                      Lines:{" "}
-                      {
-                        (isEditing
-                          ? editedMessage
-                          : generateTextMessage()
-                        ).split("\n").length
-                      }
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              {/* Social Media Options - Smaller Buttons */}
-              <div className="w-full lg:w-80 bg-gray-50 p-4 lg:p-6 border-t lg:border-t-0 lg:border-l border-gray-200 overflow-auto">
-                <h4 className="font-semibold text-gray-800 mb-3 lg:mb-4 text-sm lg:text-base">
+              {/* Social Media Options */}
+              <div className="w-full lg:w-72 bg-gray-50 p-4 border-t lg:border-t-0 lg:border-l border-gray-200 overflow-auto">
+                <h4 className="font-semibold text-gray-800 mb-3 text-sm">
                   Share Options
                 </h4>
 
                 {/* Quick Actions */}
-                <div className="grid grid-cols-1 lg:grid-cols-1 gap-3 mb-4 lg:mb-6">
+                <div className="space-y-2 mb-4">
                   <button
                     onClick={() =>
                       copyToClipboard(isEditing ? editedMessage : null)
                     }
-                    className="py-2.5 lg:py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 text-sm"
+                    className="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                      ></path>
-                    </svg>
                     Copy to Clipboard
                   </button>
 
                   <button
                     onClick={shareNative}
-                    className="py-2.5 lg:py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors flex items-center justify-center gap-2 text-sm"
+                    className="w-full py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"
-                      ></path>
-                    </svg>
                     Device Share
                   </button>
                 </div>
 
-                {/* Social Media Platforms - Smaller Buttons */}
+                {/* Social Platforms */}
                 <div>
-                  <h5 className="font-semibold text-gray-700 mb-3 text-sm lg:text-base">
+                  <h5 className="font-semibold text-gray-700 mb-2 text-sm">
                     Social Platforms
                   </h5>
-                  <div className="grid grid-cols-4 lg:grid-cols-3 gap-2">
-                    {socialPlatforms.map((platform) => (
+                  <div className="grid grid-cols-3 gap-2">
+                    {socialPlatforms.slice(0, 6).map((platform) => (
                       <button
                         key={platform.id}
                         onClick={() =>
@@ -1244,44 +1027,11 @@ export default function TireTableView({ tires = [] }) {
                         title={platform.name}
                       >
                         {platform.icon}
-                        <span className="text-xs font-medium text-center leading-tight hidden lg:block">
-                          {platform.name}
+                        <span className="text-xs font-medium text-center leading-tight">
+                          {platform.name.split("/")[0]}
                         </span>
                       </button>
                     ))}
-                  </div>
-                </div>
-
-                {/* Desktop Message Stats */}
-                <div className="hidden lg:block mt-6 p-4 bg-white rounded-lg border border-gray-200">
-                  <h6 className="font-semibold text-gray-700 mb-2">
-                    Message Stats
-                  </h6>
-                  <div className="text-sm text-gray-600 space-y-1">
-                    <div>
-                      Characters:{" "}
-                      {
-                        (isEditing ? editedMessage : generateTextMessage())
-                          .length
-                      }
-                    </div>
-                    <div>
-                      Words:{" "}
-                      {
-                        (isEditing ? editedMessage : generateTextMessage())
-                          .split(/\s+/)
-                          .filter((word) => word.length > 0).length
-                      }
-                    </div>
-                    <div>
-                      Lines:{" "}
-                      {
-                        (isEditing
-                          ? editedMessage
-                          : generateTextMessage()
-                        ).split("\n").length
-                      }
-                    </div>
                   </div>
                 </div>
               </div>
