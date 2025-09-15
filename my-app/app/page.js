@@ -4,7 +4,6 @@ import { getTires, searchTires } from "@/actions/tires";
 import { useState, useEffect } from "react";
 import SearchForm from "@/components/SearchForm";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import ResultsSummary from "@/components/ResultsSummary";
 import NoResults from "@/components/NoResults";
 import TireTableView from "@/components/TireTableView";
 import { useRouter } from "next/navigation";
@@ -51,18 +50,6 @@ export default function Home() {
     router.push("/admin/dashboard");
   };
 
-  // HIDDEN: Available brands (keeping for future use)
-  // const availableBrands = [
-  //   "Michelin",
-  //   "Bridgestone",
-  //   "Continental",
-  //   "Goodyear",
-  //   "Pirelli",
-  //   "Dunlop",
-  //   "Yokohama",
-  //   "Hankook",
-  // ];
-
   const filterTiresByStock = (tires) =>
     includeOutOfStock ? tires : tires.filter((t) => (t.stock || 0) >= 1);
 
@@ -72,9 +59,6 @@ export default function Home() {
     try {
       let result = size.trim() ? await searchTires(size.trim(), token) : await getTires(token);
       let filteredTires = result.success ? result.data : [];
-      
-      // HIDDEN: Brand filtering (keeping for future use)
-      // if (brands.length) filteredTires = filteredTires.filter((t) => brands.includes(t.brand));
       
       filteredTires = filterTiresByStock(filteredTires);
       setTires(filteredTires);
@@ -123,26 +107,15 @@ export default function Home() {
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    // HIDDEN: Pass empty array instead of selectedBrands
     await searchTiresData(searchSize, []);
   };
 
-  // HIDDEN: Brand change handler (keeping for future use)
-  // const handleBrandChange = async (brand) => {
-  //   const newSelectedBrands = selectedBrands.includes(brand)
-  //     ? selectedBrands.filter((b) => b !== brand)
-  //     : [...selectedBrands, brand];
-  //   setSelectedBrands(newSelectedBrands);
-  //   await searchTiresData(searchSize, newSelectedBrands);
-  // };
-
   const handleStockFilterChange = () => setIncludeOutOfStock(!includeOutOfStock);
 
-  const clearFilters = async () => {
+  // Auto-clear function - loads all tires
+  const handleClearSearch = async () => {
     if (!token) return;
     setSearchSize("");
-    // HIDDEN: Clear selected brands (keeping for future use)
-    // setSelectedBrands([]);
     setLoading(true);
     try {
       const result = await getTires(token);
@@ -224,51 +197,70 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Search Form - HIDDEN: Brand filtering disabled with empty arrays */}
-        <SearchForm
-          searchSize={searchSize}
-          setSearchSize={setSearchSize}
-          // HIDDEN: Brand filtering disabled (keeping for future use)
-          selectedBrands={[]} // Empty array to prevent errors
-          availableBrands={[]} // Empty array to hide brand options
-          onBrandChange={() => {}} // Empty function to prevent errors
-          loading={loading}
-          onSearch={handleSearch}
-          onClearFilters={clearFilters}
-        />
-
-        {/* Stock Filter */}
+        {/* Enhanced Search Form with Integrated Stock Filter */}
         <div className="mb-6 px-2">
-          <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <h3 className="text-lg font-semibold text-slate-800">Stock Options</h3>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <label className="flex items-center gap-3 cursor-pointer select-none">
-                  <div className="relative">
-                    <input
-                      type="checkbox"
-                      checked={includeOutOfStock}
-                      onChange={handleStockFilterChange}
-                      className="sr-only"
-                    />
-                    <div
-                      className={`w-12 h-6 rounded-full transition-colors duration-300 ${
-                        includeOutOfStock ? "bg-blue-500" : "bg-gray-300"
-                      }`}
-                    ></div>
-                    <div
-                      className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300 ${
-                        includeOutOfStock ? "translate-x-6" : "translate-x-0"
-                      }`}
-                    ></div>
-                  </div>
-                  <span className="text-sm font-medium text-slate-700">Include out-of-stock items</span>
-                </label>
-                <div className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full text-center">
+          <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6">
+            <form onSubmit={handleSearch} className="space-y-4">
+              {/* Search Input Row */}
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    placeholder="Search by tire size (e.g., 205/55R16, 225/60R17)"
+                    value={searchSize}
+                    onChange={(e) => setSearchSize(e.target.value)}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 placeholder-slate-500 transition-all duration-200"
+                  />
+                </div>
+                <div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2"
+                  >
+                    {loading ? (
+                      <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                      </svg>
+                    )}
+                    <span className="hidden sm:inline">Search</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Stock Filter Row - Integrated */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2 border-t border-slate-200">
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <div className="relative">
+                      <input
+                        type="checkbox"
+                        checked={includeOutOfStock}
+                        onChange={handleStockFilterChange}
+                        className="sr-only"
+                      />
+                      <div
+                        className={`w-12 h-6 rounded-full transition-colors duration-300 ${
+                          includeOutOfStock ? "bg-blue-500" : "bg-gray-300"
+                        }`}
+                      ></div>
+                      <div
+                        className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300 ${
+                          includeOutOfStock ? "translate-x-6" : "translate-x-0"
+                        }`}
+                      ></div>
+                    </div>
+                    <span className="text-sm font-medium text-slate-700">Include out-of-stock items</span>
+                  </label>
+                </div>
+                
+                <div className="text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full text-center">
                   {includeOutOfStock ? "Showing all items" : "Showing items with stock ≥ 1"}
                 </div>
               </div>
-            </div>
+            </form>
           </div>
         </div>
 
@@ -279,20 +271,10 @@ export default function Home() {
         {!loading && searchPerformed && (
           <div>
             {tires.length === 0 ? (
-              // HIDDEN: Remove selectedBrands.length from hasFilters check
               <NoResults hasFilters={searchSize || !includeOutOfStock} />
             ) : (
-              <div>
-                <ResultsSummary
-                  count={tires.length}
-                  // HIDDEN: Remove selectedBrands.length from hasFilters check
-                  hasFilters={searchSize || !includeOutOfStock}
-                />
-
-                {/* Only Table View */}
-                <div className="mt-6">
-                  <TireTableView tires={tires} />
-                </div>
+              <div className="mt-6">
+                <TireTableView tires={tires} />
               </div>
             )}
           </div>
