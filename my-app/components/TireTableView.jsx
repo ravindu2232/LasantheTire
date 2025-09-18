@@ -106,7 +106,7 @@ export default function TireTableView({ tires = [] }) {
     message += `📍 Address:\n1035, Pannipitiya Road, Kumaragewattha, Battaramulla, Sri Lanka\n\n`;
     message += `📞 Contact: 0112 773 232\n\n`;
     message += `🗺️ Location: https://maps.app.goo.gl/eoiWmFmjJ4nj9No78\n\n`;
-    message += `🕒 Hours: Open Daily\nMonday - Sunday: 06:30 - 21:00`;
+    message += `🕒 Hours:\nMonday - Sunday: 06:30 - 21:00\nWheel Alignment: Monday - Sunday: 07:30 - 18:00`;
 
     return message;
   };
