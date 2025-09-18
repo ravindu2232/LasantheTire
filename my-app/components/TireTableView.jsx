@@ -10,6 +10,11 @@ export default function TireTableView({ tires = [] }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editedMessage, setEditedMessage] = useState("");
 
+  // Helper function to round to nearest 10
+  const roundToNearest10 = (price) => {
+    return Math.round(price / 10) * 10;
+  };
+
   // Helper function to get tire ID (prioritize sql_id over _id)
   const getTireId = (tire) => {
     return tire.sql_id || tire._id || tire.id;
@@ -39,7 +44,7 @@ export default function TireTableView({ tires = [] }) {
     }));
   };
 
-  // Calculate totals
+  // Calculate totals with rounding
   const calculateTotal = () => {
     const selectedTireIds = Object.keys(selectedTires).filter(
       (id) => selectedTires[id]
@@ -47,7 +52,7 @@ export default function TireTableView({ tires = [] }) {
 
     const tireTotal = selectedTireIds.reduce((sum, tireId) => {
       const tire = tires.find((t) => getTireId(t).toString() === tireId);
-      return sum + (tire ? tire.price : 0);
+      return sum + (tire ? roundToNearest10(tire.price) : 0);
     }, 0);
 
     const service1000Total = Object.keys(serviceCharges1000).reduce((sum, tireId) => {
@@ -72,7 +77,7 @@ export default function TireTableView({ tires = [] }) {
     };
   };
 
-  // Generate simple text message in the requested format
+  // Generate enhanced text message with business information
   const generateTextMessage = () => {
     const selectedTireIds = Object.keys(selectedTires).filter(
       (id) => selectedTires[id]
@@ -89,15 +94,19 @@ export default function TireTableView({ tires = [] }) {
       const hasService1000 = serviceCharges1000[tireId];
       const hasService1500 = serviceCharges1500[tireId];
       const serviceCharge = (hasService1000 ? 1000 : 0) + (hasService1500 ? 1500 : 0);
-      const finalPrice = tire.price + serviceCharge;
+      const roundedTirePrice = roundToNearest10(tire.price);
+      const finalPrice = roundedTirePrice + serviceCharge;
 
-     
-      message += `${
-        tire.model
-      }- Rs${finalPrice.toLocaleString()}/=\n\n`;
+      message += `${tire.model} - Rs${finalPrice.toLocaleString()}/=\n\n`;
     });
 
-    message += `Cash price per Tyre`;
+    message += `Cash price per Tyre\n\n`;
+    
+    // Add business information
+    message += `📍 Address:\n1035, Pannipitiya Road, Kumaragewattha, Battaramulla, Sri Lanka\n\n`;
+    message += `📞 Contact: 0112 773 232\n\n`;
+    message += `🗺️ Location: https://maps.app.goo.gl/eoiWmFmjJ4nj9No78\n\n`;
+    message += `🕒 Hours: Open Daily\nMonday - Sunday: 06:30 - 21:00`;
 
     return message;
   };
@@ -356,7 +365,7 @@ export default function TireTableView({ tires = [] }) {
   };
 
   const formatPrice = (price) => {
-    return `Rs ${price.toLocaleString()}`;
+    return `Rs ${roundToNearest10(price).toLocaleString()}`;
   };
 
   const totals = calculateTotal();
@@ -431,7 +440,7 @@ export default function TireTableView({ tires = [] }) {
                         checked={isSelected || false}
                         onChange={() => handleTireSelect(tireId)}
                         disabled={tire.stock === 0}
-                        className="w-4 h-4 mt-1 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
+                        className="w-6 h-6 mt-1 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
                       />
                       
                       <div className="flex-1 min-w-0">
@@ -463,7 +472,7 @@ export default function TireTableView({ tires = [] }) {
                             type="checkbox"
                             checked={hasService1000 || false}
                             onChange={() => handleServiceCharge1000Select(tireId)}
-                            className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                            className="w-5 h-5 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                           />
                           <span className="text-xs text-gray-700">Service Charge +Rs 1,000</span>
                         </label>
@@ -473,7 +482,7 @@ export default function TireTableView({ tires = [] }) {
                             type="checkbox"
                             checked={hasService1500 || false}
                             onChange={() => handleServiceCharge1500Select(tireId)}
-                            className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                            className="w-5 h-5 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                           />
                           <span className="text-xs text-gray-700">Service Charge +Rs 1,500</span>
                         </label>
@@ -505,44 +514,6 @@ export default function TireTableView({ tires = [] }) {
         {/* Bottom Summary & Actions for Mobile */}
         {totals.selectedCount > 0 && (
           <>
-            {/* Summary Card */}
-            <div className="fixed bottom-16 left-4 right-4 z-40">
-              <div className="max-w-md mx-auto bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
-                <div className="p-3">
-                  <div className="text-center mb-2">
-                    <div className="text-xl font-bold text-red-600">
-                      {formatPrice(totals.grandTotal)}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {totals.selectedCount} tire{totals.selectedCount !== 1 ? "s" : ""} • 
-                      {totals.service1000Count + totals.service1500Count} service{totals.service1000Count + totals.service1500Count !== 1 ? "s" : ""}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-xs bg-gray-50 rounded-lg p-2">
-                    <div className="text-center">
-                      <div className="text-gray-500">Tires</div>
-                      <div className="font-semibold text-xs text-red-600">
-                        {formatPrice(totals.tireTotal)}
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-gray-500">1K Service</div>
-                      <div className="font-semibold text-xs text-red-600">
-                        {formatPrice(totals.service1000Total)}
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-gray-500">1.5K Service</div>
-                      <div className="font-semibold text-xs text-red-600">
-                        {formatPrice(totals.service1500Total)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* Action Buttons */}
             <div className="fixed bottom-4 left-4 right-4 z-40">
               <div className="max-w-md mx-auto">
@@ -774,7 +745,7 @@ export default function TireTableView({ tires = [] }) {
                     const hasService1000 = serviceCharges1000[tireId];
                     const hasService1500 = serviceCharges1500[tireId];
                     const subtotal = isSelected
-                      ? tire.price + 
+                      ? roundToNearest10(tire.price) + 
                         (hasService1000 ? 1000 : 0) + 
                         (hasService1500 ? 1500 : 0)
                       : 0;
@@ -795,7 +766,7 @@ export default function TireTableView({ tires = [] }) {
                             checked={isSelected || false}
                             onChange={() => handleTireSelect(tireId)}
                             disabled={tire.stock === 0}
-                            className="w-4 h-4 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
+                            className="w-6 h-6 rounded border-2 border-gray-300 text-blue-500 focus:ring-1 focus:ring-blue-500/20"
                           />
                         </td>
 
@@ -807,8 +778,6 @@ export default function TireTableView({ tires = [] }) {
                             </div>
                           </div>
                         </td>
-
-                        
 
                         {/* Stock */}
                         <td className="py-3 px-4">
@@ -835,7 +804,7 @@ export default function TireTableView({ tires = [] }) {
                                   onChange={() =>
                                     handleServiceCharge1000Select(tireId)
                                   }
-                                  className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                                  className="w-5 h-5 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                                 />
                                 <span className="text-xs font-medium text-gray-700">
                                   +Rs 1K
@@ -848,7 +817,7 @@ export default function TireTableView({ tires = [] }) {
                                   onChange={() =>
                                     handleServiceCharge1500Select(tireId)
                                   }
-                                  className="w-3 h-3 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
+                                  className="w-5 h-5 rounded border-2 border-gray-300 text-green-500 focus:ring-1 focus:ring-green-500/20"
                                 />
                                 <span className="text-xs font-medium text-gray-700">
                                   +Rs 1.5K
@@ -864,7 +833,7 @@ export default function TireTableView({ tires = [] }) {
                         <td className="py-3 px-4">
                           {isSelected ? (
                             <div className="text-lg font-bold text-red-600">
-                              {formatPrice(subtotal)}
+                              Rs {subtotal.toLocaleString()}
                             </div>
                           ) : (
                             <span className="text-gray-400">-</span>
