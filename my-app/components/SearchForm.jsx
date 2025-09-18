@@ -23,7 +23,7 @@ export default function SearchForm({
               type="text"
               value={searchSize}
               onChange={(e) => setSearchSize(e.target.value)}
-              placeholder="e.g., 195/65-15, 205/55-16"
+              placeholder="e.g., 195/65/15, 205/55/16"
               className="w-full px-4 py-3 border border-slate-300 rounded-xl text-base 
              placeholder-black 
              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"

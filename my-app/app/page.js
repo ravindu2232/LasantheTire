@@ -206,7 +206,7 @@ export default function Home() {
                 <div className="flex-1">
                   <input
                     type="text"
-                    placeholder="Search by tire size (e.g., 205/55-16, 225/60-17)"
+                    placeholder="Search by tire size (e.g., 205/55/16, 225/60/17)"
                     value={searchSize}
                     onChange={(e) => setSearchSize(e.target.value)}
                     className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 placeholder-slate-500 transition-all duration-200"
